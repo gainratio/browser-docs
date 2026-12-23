@@ -74,7 +74,7 @@
     <p class="lede">This page covers the documented browser path: install <code>@gainratio/browser</code>, sync a signed bundle in a Worker, verify it, and read the checked bytes. It also covers the documented verification core, keyrings, SQL, vectors, seal, errors, browser support, and limits.</p>
 
     <h2 id="install">Install</h2>
-    <p>The package is <code>@gainratio/browser</code>, currently version 0.4.6. It is MIT licensed and published with npm provenance from CI. The old name <code>@edgeproc/browser</code> is deprecated.</p>
+    <p>The package is <code>@gainratio/browser</code>, currently version 0.4.7. It is MIT licensed and published with npm provenance from CI. The old name <code>@edgeproc/browser</code> is deprecated.</p>
     <pre><code>npm install @gainratio/browser</code></pre>
     <p>pnpm and Bun work too. To pin an exact commit instead of a release, <code>pnpm add github:gainratio/edgeproc-browser#&lt;commit-sha&gt;</code> is documented by the project.</p>
 
@@ -266,7 +266,7 @@ await db.exec("CREATE VIRTUAL TABLE IF NOT EXISTS notes USING fts5(body)");
 await db.executeMany("INSERT INTO notes(body) VALUES (?)", [["buy milk"], ["call mum"]]);
 const hits = await db.query("SELECT body FROM notes WHERE notes MATCH ? ORDER BY bm25(notes)", ["milk"]);</code></pre>
     </div>
-    <p>The pinned build is SQLite 3.53.4 with the Apache-2.0 sqlite-vector 1.1.2 extension statically linked into a 934,257-byte WASM file. It does not ship FAISS, an embedding model, or a backend. The persistent database uses the OPFS <code>opfs-sahpool</code> VFS, so one tab owns it; a second tab gets a clear open error after a bounded retry instead of silently sharing a file handle. <code>fallback: "memory"</code> is opt-in; without it, an unavailable pool fails closed.</p>
+    <p>The pinned build is SQLite 3.55.0 with the Apache-2.0 sqlite-vector 1.2.0 extension statically linked into a 959,271-byte WASM file. It does not ship FAISS, an embedding model, or a backend. The persistent database uses the OPFS <code>opfs-sahpool</code> VFS, so one tab owns it; a second tab gets a clear open error after a bounded retry instead of silently sharing a file handle. <code>fallback: "memory"</code> is opt-in; without it, an unavailable pool fails closed.</p>
 
     <h2 id="vector">Vectors</h2>
     <p>The vector API is a small interface, not a ranking framework. Search is exact FLOAT32 cosine distance; filters are parameterized equality checks ANDed together. For small or throwaway data, <code>FlatVectorIndex</code> from <code>@gainratio/browser/vector</code> uses the same contract with no WASM startup. For an immutable FLOAT32 matrix that already came from a signed bundle, the synchronous <code>PackedVectorIndex</code> copies and validates the matrix and zeroes its storage on disposal.</p>
@@ -346,7 +346,7 @@ if (!opened.ok) throw new Error(opened.reason);</code></pre>
     <div class="grid-2">
       <div>
         <ul class="plain">
-          <li><strong>Pre-1.0.</strong> Only the latest published version gets fixes. 0.4.6 is current.</li>
+          <li><strong>Pre-1.0.</strong> Only the latest published version gets fixes. 0.4.7 is current.</li>
           <li><strong>The trust root is capped at 64 KiB</strong> and fetched with no HTTP-cache reuse.</li>
           <li><strong>Idle timeout:</strong> 60 s by default. Any progress event re-arms it; a slow link is not a dead link.</li>
           <li><strong>Stall window:</strong> 30 s with no bytes. A transfer that keeps delivering is never cut off, however slow.</li>
