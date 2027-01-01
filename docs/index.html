@@ -17,7 +17,7 @@
 <meta name="twitter:image" content="https://browser.gainratio.com/assets/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico" sizes="64x64">
-<link rel="stylesheet" href="/assets/site.css?v=20261107">
+<link rel="stylesheet" href="/assets/site.css?v=20270101">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -117,7 +117,7 @@ const client = spawnEngineClient({ idleTimeoutMs: 60_000 });</code></pre>
           <tr><td>Pointer</td><td>The small signed file called <code>latest</code>. It names the file list, the version and the sequence number. It can also hold the bundle’s name, a key id and an expiry date.</td></tr>
           <tr><td>Manifest</td><td>The list of files in the bundle, with the size and SHA-256 fingerprint of each one and of its chunks.</td></tr>
           <tr><td>Chunk</td><td>A compressed piece of a file (zstd). Its name is the fingerprint of its contents, so a changed chunk no longer matches its name.</td></tr>
-          <tr><td>Sequence</td><td>A number that goes up with each release. A lower number is refused as a rollback. So is different content with the same number.</td></tr>
+          <tr><td>Sequence</td><td>A number that goes up with each release. A lower number is refused as a rollback. So is different content with the same number. If your version names are plain numbers, such as <code>v2</code> or <code>1.4.0</code>, they can’t go down either.</td></tr>
           <tr><td>Trust root</td><td>The public key file your page uses for checking. It holds either one key or <a href="#keyring">a list of keys</a>.</td></tr>
           <tr><td>Cache</td><td>The checked copy kept in the browser: one SQLite database named <code>${cacheNamespace}-chunks</code>. It also remembers the highest sequence number accepted so far.</td></tr>
         </tbody>
@@ -141,16 +141,16 @@ const client = spawnEngineClient({ idleTimeoutMs: 60_000 });</code></pre>
       <table>
         <thead><tr><th scope="col">Import</th><th scope="col">What it gives you</th></tr></thead>
         <tbody>
-          <tr><td><code>@gainratio/browser</code></td><td>The main client (<code>EngineClient</code>), the same checks without a worker (<code>syncIndex</code>, <code>MemoryCacheStore</code>, <code>materializeFile</code>, <code>verifyEd25519</code>), key helpers, error classes, and a channel that reports the worker’s network requests.</td></tr>
-          <tr><td><code>@gainratio/browser/worker</code></td><td>The worker. Import it from your own worker file.</td></tr>
-          <tr><td><code>@gainratio/browser/spawn</code></td><td><code>spawnEngineClient()</code>, for pages without a bundler.</td></tr>
-          <tr><td><code>@gainratio/browser/sql</code></td><td><code>openSqlDatabase</code>: your own SQL database in the browser, with text search, JSON and vectors.</td></tr>
-          <tr><td><code>@gainratio/browser/sql/node</code></td><td><code>openNodeSqlDatabase</code>: the same database for Node tests.</td></tr>
-          <tr><td><code>@gainratio/browser/sqlite</code></td><td><code>createSqliteStateStore</code>: saves your app’s state in one SQLite file, without writing SQL.</td></tr>
-          <tr><td><code>@gainratio/browser/vector</code></td><td><code>FlatVectorIndex</code> and <code>PackedVectorIndex</code>: similarity search in memory.</td></tr>
-          <tr><td><code>@gainratio/browser/vector/sqlite</code></td><td><code>createSqliteVectorIndex</code>: similarity search that is kept between visits.</td></tr>
-          <tr><td><code>@gainratio/browser/vector/sqlite/node</code></td><td><code>createNodeSqliteVectorIndex</code>: the same search in Node, in memory.</td></tr>
-          <tr><td><code>@gainratio/browser/seal</code></td><td>Files encrypted with a passphrase, in the standard age format.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser</code></td><td>The main client (<code>EngineClient</code>), the same checks without a worker (<code>syncIndex</code>, <code>MemoryCacheStore</code>, <code>materializeFile</code>, <code>verifyEd25519</code>), key helpers, error classes, and a channel that reports the worker’s network requests.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>worker</code></td><td>The worker. Import it from your own worker file.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>spawn</code></td><td><code>spawnEngineClient()</code>, for pages without a bundler.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>sql</code></td><td><code>openSqlDatabase</code>: your own SQL database in the browser, with text search, JSON and vectors.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>sql/<wbr>node</code></td><td><code>openNodeSqlDatabase</code>: the same database for Node tests.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>sqlite</code></td><td><code>createSqliteStateStore</code>: saves your app’s state in one SQLite file, without writing SQL.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>vector</code></td><td><code>FlatVectorIndex</code> and <code>PackedVectorIndex</code>: similarity search in memory.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>vector/<wbr>sqlite</code></td><td><code>createSqliteVectorIndex</code>: similarity search that is kept between visits.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>vector/<wbr>sqlite/<wbr>node</code></td><td><code>createNodeSqliteVectorIndex</code>: the same search in Node, in memory.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>seal</code></td><td>Files encrypted with a passphrase, in the standard age format.</td></tr>
         </tbody>
       </table>
     </div>
@@ -181,7 +181,7 @@ await client.clear(); // same cross-tab lock as sync and read</code></pre>
         <tbody>
           <tr><td><code>expectedBundleId</code>, <code>expectedChannel</code></td><td>Refuse a bundle with a different name or channel. You must have signed them in when publishing (<code>edgeproc publish --bind-identity --channel stable</code>). <code>undefined</code> skips the check. <code>null</code> requires the field to be missing.</td></tr>
           <tr><td><code>wantedPaths</code></td><td>Leave it out to download every file. Give paths, or a folder such as <code>images/</code>, to download only those. Use <code>[]</code> to check the pointer and manifest and download nothing else yet.</td></tr>
-          <tr><td><code>cacheNamespace</code></td><td>Names the cache, so that one site can keep several.</td></tr>
+          <tr><td><code>cacheNamespace</code></td><td>Names the cache, so that one site can keep several. The worker’s first call sets this, so use one client and one worker for each cache.</td></tr>
           <tr><td><code>cacheFallback</code></td><td>What to do when the browser has no OPFS. <code>"memory"</code>, the default, holds the data in memory and downloads it again next time. <code>"none"</code> downloads nothing and gives an <code>EngineStorageUnavailableError</code>. The worker’s first call sets this, and a later call with a different value is refused.</td></tr>
           <tr><td><code>indexedDbLayout</code></td><td>Only for caches made by version 0.2.x. They are read once, moved into SQLite and deleted.</td></tr>
           <tr><td><code>onProgress</code></td><td>Called at each phase (<code>pointer</code>, <code>manifest</code>, <code>chunks</code>, <code>verify</code>, <code>promoted</code>), for each checked chunk and file, and when a chunk is retried. While chunks download, it also reports bytes, at most four times a second.</td></tr>
@@ -252,8 +252,8 @@ const bytes = await materializeFile(store, manifest, "prices.json");</code></pre
     <p>Each <code>key_id</code> is the first 16 hex characters of the SHA-256 of that key. The file may be at most 64 KiB. Unknown fields, duplicate ids, a wrong id, or a list with every key revoked cause a <code>KeyringError</code>.</p>
     <p>The pointer can carry two more signed fields:</p>
     <ul class="plain">
-      <li><code>key_id</code>: only this key may have signed the pointer. A revoked key gives <code>KeyRevokedError</code> and an unlisted one gives <code>UnknownKeyError</code>. Without this field, any key that hasn’t been revoked is accepted.</li>
-      <li><code>expires_at</code>: a deadline in Unix seconds. After it, a pointer fetched from the network gives <code>PointerExpiredError</code>. When the browser is offline, data that was already checked can still be used, and the result has <code>expired: true</code> so you can warn the user.</li>
+      <li><code>key_id</code>: only this key may have signed the pointer. A revoked key gives <code>KeyRevokedError</code> and an unlisted one gives <code>UnknownKeyError</code>. Without this field, any key that hasn’t been revoked is accepted. Add it with <code>--stamp-key-id</code> when you publish.</li>
+      <li><code>expires_at</code>: a deadline in Unix seconds. Add it with, for example, <code>--expires-in 30d</code>, and publish again before it passes. After the deadline, a pointer fetched from the network gives <code>PointerExpiredError</code>. If the server can’t be reached, data that was already checked can still be used, and the result has <code>expired: true</code> so you can warn the user.</li>
     </ul>
     <p>To replace a key:</p>
     <ol class="plain">
@@ -264,7 +264,7 @@ const bytes = await materializeFile(store, manifest, "prices.json");</code></pre
     <p>Changing keys never resets the sequence number. An older release signed again with the new key is still refused.</p>
 
     <h2 id="sql">SQL in the browser</h2>
-    <p><code>openSqlDatabase</code> gives you a real SQLite database in the browser, kept between visits. It includes full-text search (FTS5), JSON functions and vector search, all on the same connection. You don’t need it to check bundles.</p>
+    <p><code>openSqlDatabase</code> gives you a real SQLite database in the browser, kept between visits. It includes full-text search (FTS5), JSON functions and vector search, all on the same connection. You don’t need it to check bundles. If a bundle contains a SQLite file, read the file with <code>readFile</code> and load it here with <code>importDatabase</code>.</p>
     <div class="code">
       <div class="code-head"><strong>FTS5</strong><span>@gainratio/browser/sql</span></div>
       <pre><code>import { openSqlDatabase } from "@gainratio/browser/sql";
@@ -278,7 +278,7 @@ const hits = await db.query("SELECT body FROM notes WHERE notes MATCH ? ORDER BY
     <p>Only one tab can have the database open. A second tab retries for a moment, then gets an error. If lasting storage isn’t available, opening the database fails, unless you pass <code>fallback: "memory"</code>. The <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/sql.md">SQL guide</a> covers transactions, export and import.</p>
 
     <h2 id="vector">Vector search</h2>
-    <p>This finds the stored items closest to a query vector, for example text with a similar meaning. You supply the vectors. The package doesn’t include a model to make them.</p>
+    <p>This finds the stored items closest to a query vector, for example text with a similar meaning. You supply the vectors. The package doesn’t include a model to make them. In this example, <code>embedding</code> and <code>query</code> are <code>Float32Array</code>s with 384 numbers each.</p>
     <div class="code">
       <div class="code-head"><strong>SQLite vector index</strong><span>@gainratio/browser/vector/sqlite</span></div>
       <pre><code>import { createSqliteVectorIndex } from "@gainratio/browser/vector/sqlite";
@@ -335,8 +335,8 @@ if (!opened.ok) throw new Error(opened.reason);</code></pre>
           <tr><td>The pointer has expired</td><td><code>PointerExpiredError</code> (an <code>IntegrityError</code>)</td></tr>
           <tr><td>The pointer has no sequence number, or a negative one</td><td><code>IntegrityError</code></td></tr>
           <tr><td>A chunk doesn’t match its fingerprint, or has the wrong size</td><td><code>IntegrityError</code></td></tr>
-          <tr><td>A response is larger than allowed</td><td><code>ResponseTooLargeError</code> (an <code>IntegrityError</code>)</td></tr>
-          <tr><td>The sequence number is lower than before, or the same number came with different content</td><td><code>RollbackError</code></td></tr>
+          <tr><td>A response is larger than allowed</td><td><code>ResponseTooLargeError</code> (an <code>IntegrityError</code>), or <code>SyncCapError</code> if you wrote the fetch function yourself</td></tr>
+          <tr><td>The sequence number or the version number is lower than before, or the same sequence number came with different content</td><td><code>RollbackError</code></td></tr>
           <tr><td>The bundle has too many files or is too large</td><td><code>SyncCapError</code></td></tr>
           <tr><td>The network failed</td><td><code>NetworkError</code></td></tr>
           <tr><td>The worker stopped before replying</td><td><code>WorkerCrashError</code></td></tr>
@@ -366,6 +366,8 @@ if (!opened.ok) throw new Error(opened.reason);</code></pre>
       <li><strong>Early version.</strong> This is 0.4.7, before 1.0. Only the newest version gets fixes.</li>
       <li><strong>It doesn’t publish.</strong> Use the Python <code>edgeproc</code> command to sign and publish data.</li>
       <li><strong>It doesn’t read your data.</strong> You get checked bytes. Your app decides what they mean.</li>
+      <li><strong>It can’t spot an old release on a first visit.</strong> A browser with no stored copy has nothing to compare with. An expiry date limits how long an old release is accepted.</li>
+      <li><strong>Releases have a maximum size.</strong> That is 1,024 files, 256 MiB for one file, and 512 MiB in total after unpacking. One sync downloads at most 256 MiB.</li>
       <li><strong>Slow networks are fine.</strong> A download is only treated as failed after 30 seconds without a single byte.</li>
       <li><strong>Interrupted syncs resume.</strong> Chunks that were already checked and stored aren’t downloaded again.</li>
     </ul>

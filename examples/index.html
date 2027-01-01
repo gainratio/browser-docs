@@ -17,7 +17,7 @@
 <meta name="twitter:image" content="https://browser.gainratio.com/assets/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico" sizes="64x64">
-<link rel="stylesheet" href="/assets/site.css?v=20261107">
+<link rel="stylesheet" href="/assets/site.css?v=20270101">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -204,7 +204,7 @@ await db.close();</code></pre>
     <p>Only one tab can have the database open. A second tab retries for a moment, then gets an error. If lasting storage isn’t available, opening fails. Pass <code>fallback: "memory"</code> if your data is small and easy to rebuild.</p>
 
     <h2 id="vector">Find similar items</h2>
-    <p>This example keeps its vectors in SQLite between visits. The filters are exact matches, and an item must match all of them.</p>
+    <p>This example keeps its vectors in SQLite between visits. <code>embedding</code> and <code>query</code> are <code>Float32Array</code>s with 384 numbers each, from a model of your choice. The filters are exact matches, and an item must match all of them.</p>
     <div class="code">
       <div class="code-head"><strong>vector index</strong><span>@gainratio/browser/vector/sqlite</span></div>
       <pre><code>import { createSqliteVectorIndex } from "@gainratio/browser/vector/sqlite";

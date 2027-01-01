@@ -20,5 +20,6 @@
 ## Limits
 
 - It does not sign or publish data. The Python tool does.
+- A browser that has no earlier copy cannot tell that a signed release is old. An expiry date, signed into the release, limits this.
 - The data is signed, not encrypted.
 - It is tested in Chromium, with a shorter test in Firefox. Safari is not tested.

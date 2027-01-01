@@ -501,6 +501,8 @@ for (const header of [
 ]) {
   if (!headers.includes(header)) fail(`_headers missing ${header}`);
 }
+// Chromium logs a console error on every page that still names this retired feature.
+if (headers.includes("interest-cohort")) fail("_headers names the retired interest-cohort feature");
 if (!headers.includes("/assets/*") || !headers.includes("immutable")) {
   fail("_headers missing immutable asset caching");
 }

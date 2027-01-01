@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EdgeProc Browser: check signed data in the browser</title>
-<meta name="description" content="A free TypeScript library that lets a web page check its data files really came from you, refuse changed or old copies, and keep them for offline use.">
+<meta name="description" content="A free TypeScript library that lets a web page check its data files really came from you, refuse changed or older copies, and keep them for offline use.">
 <link rel="canonical" href="https://browser.gainratio.com/">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#0f5f56">
@@ -21,7 +21,7 @@
 <meta name="twitter:image" content="https://browser.gainratio.com/assets/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico" sizes="64x64">
-<link rel="stylesheet" href="/assets/site.css?v=20261107">
+<link rel="stylesheet" href="/assets/site.css?v=20270101">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -68,7 +68,7 @@
     <div class="wrap">
       <p class="eyebrow">Free and open source · TypeScript</p>
       <h1 id="hero-heading">Make your web app check its data before using it.</h1>
-      <p class="lede">Say your web app downloads a price list. If a server sends an old copy or a damaged one, your app will probably use it anyway, and nobody will notice. With this library, you sign the file when you publish it. Your page checks it before using it. If the file was changed, or is older than the one it already has, your app gets an error instead of bad prices.</p>
+      <p class="lede">Say your web app downloads a price list. If a server sends an old copy or a damaged one, your app will probably use it anyway, and nobody will notice. With this library, you sign the file when you publish it. Your page checks it before using it. If the file was changed on the way, or is older than the one the browser already has, your app gets an error instead of the file.</p>
       <div class="hero-actions">
         <a class="btn" href="#quickstart">Try it in five steps</a>
         <a class="btn secondary" href="/docs/">Read the docs</a>
@@ -78,6 +78,7 @@
         <li class="pill">Version 0.4.7, early release</li>
         <li class="pill">Keeps checked data for offline use</li>
       </ul>
+      <p class="muted">On someone’s first visit there’s no earlier copy to compare with, so an old one can get through. If that matters, <a href="/docs/#keyring">add an expiry date</a> when you sign.</p>
     </div>
   </section>
 
@@ -100,7 +101,7 @@
   <section class="band alt" id="quickstart" aria-labelledby="quickstart-heading">
     <div class="wrap">
       <h2 id="quickstart-heading">Try it in five steps</h2>
-      <p class="muted">You’ll sign a small price list, then show it on a page that checks it first. You need Node 22.13 or newer, and <a href="https://docs.astral.sh/uv/">uv</a>, which runs the Python tool that signs the data.</p>
+      <p class="muted">You’ll sign a small price list, then show it on a page that checks it first. You need Node 22.13 or newer, and <a href="https://docs.astral.sh/uv/">uv</a>, which runs <a href="https://github.com/gainratio/edge-proc">edge-proc</a>, the Python tool that signs the data.</p>
 
       <div class="step-block">
         <h3><span class="step">Step 1</span> Create the project</h3>
@@ -173,8 +174,8 @@ try {
       <h2 id="limits-heading">What it doesn’t do</h2>
       <div class="grid-3">
         <div class="card">
-          <h3>It doesn’t sign the data</h3>
-          <p>A separate Python tool, <a href="https://github.com/gainratio/edge-proc">edge-proc</a>, does that. You used it in step 2.</p>
+          <h3>It can’t tell if the data is right</h3>
+          <p>It checks that the file is the one you signed. If you sign a wrong price, it still passes.</p>
         </div>
         <div class="card">
           <h3>It doesn’t send data back</h3>
@@ -186,7 +187,7 @@ try {
         </div>
         <div class="card">
           <h3>It can’t protect a hacked page</h3>
-          <p>A malicious browser extension can still change what the user sees. So can anyone who controls your public key file, so host that file on your own site.</p>
+          <p>Anyone who can change your page’s code or your public key file can get round the check. So can a malicious browser extension. Keep both on a site you control.</p>
         </div>
         <div class="card">
           <h3>It isn’t tested in Safari</h3>

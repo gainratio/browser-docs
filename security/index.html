@@ -17,7 +17,7 @@
 <meta name="twitter:image" content="https://browser.gainratio.com/assets/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico" sizes="64x64">
-<link rel="stylesheet" href="/assets/site.css?v=20261107">
+<link rel="stylesheet" href="/assets/site.css?v=20270101">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -106,7 +106,9 @@
         <thead><tr><th scope="col">Situation</th><th scope="col">Why it doesn’t help</th></tr></thead>
         <tbody>
           <tr><td>Hostile code in your page, or a browser extension</td><td>It has the same rights as your page and can change what the page shows.</td></tr>
-          <tr><td>Someone who can replace your public key file</td><td>Your page trusts whatever that file says. They can sign their own data.</td></tr>
+          <tr><td>Someone who can replace your public key file</td><td>Your page trusts whatever that file says. They can sign their own data. The same goes for someone who can change your page’s code.</td></tr>
+          <tr><td>An old release shown to a new visitor</td><td>A browser with no stored copy has nothing to compare with, so an old signed release passes. The same is true after the stored data is cleared. An expiry date limits how long an old release is accepted.</td></tr>
+          <tr><td>A mistake in the data you signed</td><td>It checks that you signed the data, not that the data is right.</td></tr>
           <tr><td>A stolen signing key</td><td>Its signatures are valid until you revoke the key and publish with a higher sequence number.</td></tr>
           <tr><td>Data that must be secret</td><td>Signing isn’t encryption. Anyone who can download the bundle can read it. Passphrase files are a separate feature.</td></tr>
           <tr><td>Mistakes in how your app uses the data</td><td>You get checked bytes. Reading them, showing them and deciding who may see them is up to your app.</td></tr>
