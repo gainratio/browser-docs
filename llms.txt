@@ -1,18 +1,24 @@
-# @gainratio/browser (EdgeProc Browser) — Signed Data Checked in the Browser
+# @gainratio/browser (EdgeProc Browser): signed data, checked in the browser
 
-> TypeScript browser engine (`@gainratio/browser` v0.4.7 on npm) for syncing Ed25519-signed, SHA-256 content-addressed data bundles inside a Web Worker with anti-rollback sequence enforcement and SQLite-on-OPFS caching.
+> A TypeScript library (`@gainratio/browser` 0.4.7 on npm, MIT license) for web apps that download data files. You sign the data when you publish it. A Web Worker checks the Ed25519 signature and the SHA-256 of every part before your app gets the data, refuses older versions, and keeps the checked copy in the browser for offline use.
 
-- Live Documentation: https://browser.gainratio.com/
-- Open Source Hub Overview: https://open-source.gainratio.com/edgeproc-browser/
-- Portfolio Hub: https://open-source.gainratio.com/
-- Source Repository: https://github.com/gainratio/edgeproc-browser
-- npm Package: https://www.npmjs.com/package/@gainratio/browser
-- Upstream Python Publisher (`edge-proc`): https://github.com/gainratio/edge-proc
+- Site: https://browser.gainratio.com/
+- Source code: https://github.com/gainratio/edgeproc-browser
+- npm package: https://www.npmjs.com/package/@gainratio/browser
+- Python tool that signs and publishes the data (`edge-proc`): https://github.com/gainratio/edge-proc
+- Project page: https://open-source.gainratio.com/edgeproc-browser/
+- All GainRatio open source: https://open-source.gainratio.com/
 - Sitemap: https://browser.gainratio.com/sitemap.xml
 
-## Documentation Pages
+## Pages
 
-- [Overview & Quickstart](https://browser.gainratio.com/): Why checksums are not signatures, Web Worker verification flow, copyable Node and Vite quickstarts, storage boundaries, and browser compatibility.
-- [API & Concepts Reference](https://browser.gainratio.com/docs/): Install `@gainratio/browser`, bundle publishing via `edgeproc`, `EngineClient` + `@gainratio/browser/worker`, `syncIndex`, keyring rotation, SQLite/OPFS storage, vector subpaths, `/seal` passphrase encryption, and typed error codes.
-- [Runnable Examples](https://browser.gainratio.com/examples/): Copyable Vite + Worker setup, Node verification, cache inspection, keyring rotation, SQL queries, vector retrieval, sealed exports, and tamper/rollback refusal examples.
-- [Security & Threat Model](https://browser.gainratio.com/security/): Trust-root custody, anti-rollback sequence guarantees, expiry handling, OIDC npm provenance, supported versions (`0.4.7`), and private vulnerability reporting.
+- [Home](https://browser.gainratio.com/): what it is for, a five-step example with Vite, what it does not do, and common questions.
+- [Documentation](https://browser.gainratio.com/docs/): installing, publishing data with `edgeproc`, `EngineClient` and the worker, `syncIndex`, changing keys, SQL, vector search, passphrase files, errors, browser support and limits.
+- [Examples](https://browser.gainratio.com/examples/): code to copy for Vite, Node, key changes, SQL, vector search, encrypted backups, and a test with a changed file.
+- [Security](https://browser.gainratio.com/security/): what is checked and refused, what is not protected, keys and expiry, supported versions, and how to report a problem in private.
+
+## Limits
+
+- It does not sign or publish data. The Python tool does.
+- The data is signed, not encrypted.
+- It is tested in Chromium, with a shorter test in Firefox. Safari is not tested.

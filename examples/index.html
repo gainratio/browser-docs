@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EdgeProc Browser examples — sync, verify, SQL, vectors, seal</title>
-<meta name="description" content="Copyable examples for @gainratio/browser: Vite Worker sync, Node verification, key rotation, SQL and vector search, passphrase seal, and tamper detection.">
+<title>EdgeProc Browser examples: signed data, SQL, vector search</title>
+<meta name="description" content="Code to copy for @gainratio/browser: sync signed data with Vite, check it in Node, change keys, run SQL and vector search, and test a changed file.">
 <link rel="canonical" href="https://browser.gainratio.com/examples/">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#0f5f56">
 <meta property="og:type" content="article">
-<meta property="og:title" content="EdgeProc Browser examples — sync, verify, SQL, vectors, seal">
-<meta property="og:description" content="Copyable @gainratio/browser examples, taken from the project README and documentation.">
+<meta property="og:title" content="EdgeProc Browser examples: signed data, SQL, vector search">
+<meta property="og:description" content="Code to copy for @gainratio/browser: sync signed data with Vite, check it in Node, change keys, run SQL and vector search, and test a changed file.">
 <meta property="og:url" content="https://browser.gainratio.com/examples/">
 <meta property="og:image" content="https://browser.gainratio.com/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,7 +23,7 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "EdgeProc Browser examples",
-  "description": "Vite Worker sync, Node verification, key rotation, SQL, vectors, seal, and tamper detection examples.",
+  "description": "Syncing signed data with Vite, checking it in Node, changing keys, SQL, vector search, passphrase files and a test with a changed file.",
   "url": "https://browser.gainratio.com/examples/",
   "author": { "@type": "Organization", "name": "GainRatio" },
   "isPartOf": {
@@ -53,26 +53,24 @@
 <main id="main" class="wrap docs-layout">
   <aside class="docs-nav" aria-label="Examples">
     <p class="docs-nav-title">Examples</p>
-    <a href="#vite">Vite sync</a>
-    <a href="#core">Node verification</a>
-    <a href="#cache">Cache fallback</a>
-    <a href="#keyring">Key rotation</a>
+    <a href="#vite">Sync with Vite</a>
+    <a href="#core">Check in Node</a>
+    <a href="#cache">Where data is kept</a>
+    <a href="#keyring">Changing keys</a>
     <a href="#sql">SQL</a>
-    <a href="#vector">Vectors</a>
-    <a href="#seal">Seal</a>
-    <a href="#tamper">Tamper detection</a>
+    <a href="#vector">Vector search</a>
+    <a href="#seal">Passphrase files</a>
+    <a href="#tamper">Change a file</a>
     <a href="#next">Next</a>
   </aside>
 
   <div class="docs-body">
     <p class="eyebrow">Examples</p>
-    <h1>Copy, run, verify.</h1>
-    <p class="lede">Every example below is taken from the project README or documentation. The browser examples assume the bundle and public key produced by the quickstart. The expected output is the output the project tests, not an illustration.</p>
+    <h1>Examples to copy</h1>
+    <p class="lede">The first two examples use the files from the <a href="/#quickstart">five-step example</a> on the home page, so do that first. The others can be added to any project that has the package installed.</p>
 
-    <div class="note"><strong>Before you copy:</strong> the bundle and the public key are separate installs. The bundle comes from <code>edgeproc publish</code>; the public key must be served from your own origin over HTTPS. Keep the private signing key off the web server.</div>
-
-    <h2 id="vite">Vite: sync a signed bundle in a Worker</h2>
-    <p>Keep the Worker entry in your own source so Vite owns its URL. This is the documented Vite setup.</p>
+    <h2 id="vite">Sync signed data with Vite</h2>
+    <p>Put the worker in its own file, so that Vite can build it:</p>
     <div class="code">
       <div class="code-head"><strong>src/edgeproc.worker.ts</strong><span>Worker entry</span></div>
       <pre><code>import "@gainratio/browser/worker";</code></pre>
@@ -92,8 +90,7 @@ const bytes = await client.readFile("prices.json");
 console.log(`verified ${result.version} (${result.chunksFetched} fetched, ${result.chunksReused} reused)`);
 console.log(new TextDecoder().decode(bytes));</code></pre>
     </div>
-    <p>Identity pins are optional and only work if the publisher signed them (<code>edgeproc publish --bind-identity --channel stable</code>). Add <code>expectedBundleId: "prices"</code> and <code>expectedChannel: "stable"</code> to the options when they are signed. <code>undefined</code> skips a pin; <code>null</code> requires the field to be absent.</p>
-    <p>The first sync fetches the one data chunk. After that the checked copy is in OPFS:</p>
+    <p>The first visit downloads the one chunk of data. After a reload, the checked copy is used instead:</p>
     <div class="code">
       <div class="code-head"><strong>console</strong><span>first run, then reload</span></div>
       <pre><code>verified v1 (1 fetched, 0 reused)
@@ -102,9 +99,10 @@ console.log(new TextDecoder().decode(bytes));</code></pre>
 verified v1 (0 fetched, 1 reused)
 {"sku": "A-100", "name": "Blue mug", "price": 12.5}</code></pre>
     </div>
+    <p>You can also refuse a bundle that was signed for something else. Publish with <code>--bind-identity --channel stable</code>, then add <code>expectedBundleId: "prices"</code> and <code>expectedChannel: "stable"</code> to the sync options.</p>
 
-    <h2 id="core">Node: the same check without a browser</h2>
-    <p><code>syncIndex</code> is the checking logic without the Worker. You inject the transport, so the example provably makes no network calls. This is the README's <code>check.mjs</code>; save it in the project that has <code>public/bundle</code> and <code>public/public.key</code> and run <code>node check.mjs</code>.</p>
+    <h2 id="core">Run the same check in Node</h2>
+    <p>This script checks the published files without a browser and without the network. Save it in the same project and run <code>node check.mjs</code>.</p>
     <div class="code">
       <div class="code-head"><strong>check.mjs</strong><span>Node 22.13 or newer</span></div>
       <pre><code>import { readFile } from "node:fs/promises";
@@ -135,10 +133,10 @@ await syncIndex({ baseUrl: "/bundle", store: new MemoryCacheStore(), fetchBytes:
       <pre><code>accepted v1: {"sku": "A-100", "name": "Blue mug", "price": 12.5}
 refused: IntegrityError: chunk 34fa454858ceada20cfa0cd5236eb70f90e1021ed3bd03a6c9d5332597b3cc12 failed content-address check</code></pre>
     </div>
-    <p>The repository's <code>pnpm demo</code> runs the same shape against a real committed 783-chunk fixture. It also proves a second sync over a filled store fetches no chunks, and that one bit flipped in the pinned key gives <code>SignatureError</code>.</p>
+    <p>For a larger example, clone the repository and run <code>pnpm demo</code>. It uses a bundle of 783 chunks. It also shows that a second sync downloads nothing, and that changing one bit of the public key makes the check fail.</p>
 
-    <h2 id="cache">Cache fallback: say what the browser did</h2>
-    <p>Every sync result says where the checked chunks are kept. A memory backend is a warning, not a silent downgrade.</p>
+    <h2 id="cache">Find out where the data is kept</h2>
+    <p>Each sync result says whether the data will still be there after a reload:</p>
     <div class="code">
       <div class="code-head"><strong>report the backend</strong><span>main thread</span></div>
       <pre><code>const result = await client.sync("/bundle", "/public.key");
@@ -149,7 +147,7 @@ if ("reason" in result.cacheStorage) {
   console.warn(`memory cache: ${result.cacheStorage.reason}`);
 }</code></pre>
     </div>
-    <p>If your app must not run without persistent storage, refuse the fallback. When OPFS cannot be opened, the Worker then downloads nothing and rejects at once:</p>
+    <p>If your app must not run without lasting storage, set <code>cacheFallback</code> to <code>"none"</code>. Nothing is downloaded and you get an error at once:</p>
     <div class="code">
       <div class="code-head"><strong>fail closed</strong><span>no in-memory cache</span></div>
       <pre><code>import { EngineStorageUnavailableError } from "@gainratio/browser";
@@ -162,10 +160,10 @@ try {
   } else throw error;
 }</code></pre>
     </div>
-    <p>The Worker's first call fixes its <code>cacheFallback</code>; a later call with a different value is refused. If <code>readFile</code> can be the first call, pass the same option there.</p>
+    <p>The worker’s first call sets this option, and a later call with a different value is refused. If your page may call <code>readFile</code> first, pass the option there too.</p>
 
-    <h2 id="keyring">Key rotation: two keys, then revoke the old one</h2>
-    <p>The trust-root URL serves either exactly 32 bytes (a raw Ed25519 key) or a strict <code>edgeproc.keyring/v1</code> JSON keyring. A keyring lets you rotate without breaking clients that still hold an old cache.</p>
+    <h2 id="keyring">Change signing keys</h2>
+    <p>The public key file can be a list of keys instead of a single one. That lets you move to a new key without breaking pages that still hold data signed with the old one.</p>
     <div class="code">
       <div class="code-head"><strong>public.key</strong><span>keyring form</span></div>
       <pre><code>{
@@ -184,10 +182,15 @@ try {
 const keyring = await loadTrustRoot("/public.key", fetchBytes);
 await verifyWithKeyring(keyring, message, signatureBase64, keyId);</code></pre>
     </div>
-    <p>To rotate: publish a keyring with both keys, sign the next pointer with the new key at a higher <code>sequence</code>, then revoke the old key. <code>key_id</code> is the first 16 lowercase hex characters of the SHA-256 of the raw 32-byte key (<code>deriveKeyId</code>). The last promoted pointer stays the rollback floor throughout, so a key change never lets an older release back in.</p>
+    <ol class="plain">
+      <li>Publish a list with both keys.</li>
+      <li>Sign the next release with the new key and a higher sequence number.</li>
+      <li>Add the old key’s id to <code>revoked</code>.</li>
+    </ol>
+    <p>A key id is the first 16 hex characters of the SHA-256 of the key. <code>deriveKeyId</code> computes it. Older releases stay refused, even if someone signs them again with the new key.</p>
 
-    <h2 id="sql">SQL: FTS5, JSON1, and vectors in one database</h2>
-    <p><code>openSqlDatabase</code> opens a real SQLite database in the library's Worker, on OPFS, with FTS5, JSON1, and sqlite-vector on the same connection. Typed arrays such as <code>Float32Array</code> are bound as raw bytes, the BLOB layout sqlite-vector reads.</p>
+    <h2 id="sql">Store and search text with SQL</h2>
+    <p>This opens a SQLite database in the browser, with full-text search. The data is kept between visits.</p>
     <div class="code">
       <div class="code-head"><strong>FTS5 quickstart</strong><span>@gainratio/browser/sql</span></div>
       <pre><code>import { openSqlDatabase } from "@gainratio/browser/sql";
@@ -198,10 +201,10 @@ await db.executeMany("INSERT INTO notes(body) VALUES (?)", [["buy milk"], ["call
 const hits = await db.query("SELECT body FROM notes WHERE notes MATCH ? ORDER BY bm25(notes)", ["milk"]);
 await db.close();</code></pre>
     </div>
-    <p>The persistent database uses the OPFS <code>opfs-sahpool</code> VFS, so one tab owns it; a second tab gets a clear open error after a bounded retry. <code>fallback: "memory"</code> is opt-in and suits only small data you rebuild on every boot. Without it, an unavailable pool fails closed.</p>
+    <p>Only one tab can have the database open. A second tab retries for a moment, then gets an error. If lasting storage isn’t available, opening fails. Pass <code>fallback: "memory"</code> if your data is small and easy to rebuild.</p>
 
-    <h2 id="vector">Vectors: exact cosine, stored in SQLite</h2>
-    <p>Search is exact FLOAT32 cosine distance; filters are parameterized equality checks ANDed together. This example keeps the index in SQLite in OPFS. For small data, <code>FlatVectorIndex</code> uses the same contract without WASM startup.</p>
+    <h2 id="vector">Find similar items</h2>
+    <p>This example keeps its vectors in SQLite between visits. The filters are exact matches, and an item must match all of them.</p>
     <div class="code">
       <div class="code-head"><strong>vector index</strong><span>@gainratio/browser/vector/sqlite</span></div>
       <pre><code>import { createSqliteVectorIndex } from "@gainratio/browser/vector/sqlite";
@@ -214,10 +217,10 @@ await index.deleteWhere({ tenant: "a" }); // needs a non-empty metadata filter
 await index.clear(); // returns the exact count; removes every local vector
 await index.dispose();</code></pre>
     </div>
-    <p>One index has one owner: a second tab gets a clear open error after a bounded retry. The same SQLite runtime is available in Node through <code>createNodeSqliteVectorIndex</code>, in memory by design.</p>
+    <p>Only one tab can have the index open. For small data, <code>FlatVectorIndex</code> has the same functions and keeps everything in memory. In Node, use <code>createNodeSqliteVectorIndex</code>, which is also in memory. See <a href="/docs/#vector">how large indexes are searched</a>.</p>
 
-    <h2 id="seal">Seal: passphrase-encrypted files in the age format</h2>
-    <p><code>@gainratio/browser/seal</code> writes standard age v1 files. A user can open one without your app with <code>age -d backup.age &gt; backup.sqlite</code>. Seal and open take whole <code>Uint8Array</code>s; there is no streaming and no public-key recipient mode.</p>
+    <h2 id="seal">Encrypt a backup with a passphrase</h2>
+    <p>The result is a standard age file. Your user can open it without your app: <code>age -d backup.age &gt; backup.sqlite</code>.</p>
     <div class="code">
       <div class="code-head"><strong>seal a backup</strong><span>run in a Worker</span></div>
       <pre><code>import { checkNewPassphrase, openWithPassphrase, sealWithPassphrase } from "@gainratio/browser/seal";
@@ -231,27 +234,26 @@ if (!sealed.ok) throw new Error(sealed.reason);
 const opened = await openWithPassphrase(sealed.bytes, passphrase);
 if (!opened.ok) throw new Error(opened.reason);</code></pre>
     </div>
-    <p>scrypt is synchronous: at the default work factor 17 it holds 128 MiB and blocks its thread for about half a second. Run it in a Worker. Passing <code>workFactor</code> changes the cost (10 to 20); opening refuses work factors above 18 by default with <code>too_costly</code>, before any scrypt runs. Pass <code>maxWorkFactor: 20</code> for files written by tools that pick a higher factor.</p>
+    <p>Run this in a worker. Turning the passphrase into a key is slow on purpose: at the default setting it uses 128 MiB of memory and blocks its thread for about half a second. Files that would cost much more to open are refused with <code>too_costly</code>, unless you pass <code>maxWorkFactor: 20</code>.</p>
 
-    <h2 id="tamper">Tamper detection in a real browser</h2>
-    <p>After the quickstart has cached the bundle, flip one byte of the first stored data piece. Open the page in a new private window, because the normal window already holds the checked copy and will not download that piece again.</p>
+    <h2 id="tamper">Change a file and watch it fail</h2>
+    <p>After the five-step example works, change one byte of the published data. Then open the page in a new private window. Your normal window already has the checked copy, so it wouldn’t download that chunk again.</p>
     <div class="code">
       <div class="code-head"><strong>tamper.sh</strong><span>one byte</span></div>
       <pre><code>node -e "const fs=require('fs'),d='public/bundle/chunk/',p=d+fs.readdirSync(d)[0],b=fs.readFileSync(p);b[9]^=1;fs.writeFileSync(p,b)"</code></pre>
     </div>
-    <p>The page refuses the data instead of showing it:</p>
+    <p>The page refuses the data:</p>
     <div class="code">
       <div class="code-head"><strong>console</strong><span>refused</span></div>
       <pre><code>refused (integrity): chunk 34fa454858ceada20cfa0cd5236eb70f90e1021ed3bd03a6c9d5332597b3cc12 failed content-address check</code></pre>
     </div>
-    <p>Run the same line once more to undo the change. This is the README's test: a changed chunk fails its content-address check; it is not served with a warning.</p>
+    <p>Run the same line again to undo the change.</p>
 
-    <h2 id="next">More</h2>
+    <h2 id="next">Next</h2>
     <ul class="plain">
-      <li><a href="/docs/">Documentation</a>: install, concepts, API, errors, browser support, and limits.</li>
-      <li><a href="/security/">Security</a>: threat model, trust-root lifecycle, and reporting.</li>
-      <li><a href="https://github.com/gainratio/edgeproc-browser/tree/main/examples">The repository's examples directory</a>, including <code>examples/quickstart.mjs</code>, the source of the Node pattern above.</li>
-      <li><a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/API.md">The full API guide</a> and <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/sql.md">SQL guide</a>.</li>
+      <li><a href="/docs/">Documentation</a>: every option, error and limit</li>
+      <li><a href="/security/">Security</a>: what is checked and what isn’t protected</li>
+      <li>On GitHub: <a href="https://github.com/gainratio/edgeproc-browser/tree/main/examples">more examples</a>, the <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/API.md">full API guide</a> and the <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/sql.md">SQL guide</a></li>
     </ul>
   </div>
 </main>

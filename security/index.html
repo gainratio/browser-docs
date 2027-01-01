@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EdgeProc Browser security — threat model and reporting</title>
-<meta name="description" content="What @gainratio/browser checks and refuses, its trust-root and key lifecycle, what it cannot protect, supported versions, and how to report a vulnerability.">
+<title>EdgeProc Browser security: what it checks and what it can’t</title>
+<meta name="description" content="What @gainratio/browser checks before your app gets any data, what it refuses, what it can’t protect, and how to report a security problem in private.">
 <link rel="canonical" href="https://browser.gainratio.com/security/">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#0f5f56">
 <meta property="og:type" content="article">
-<meta property="og:title" content="EdgeProc Browser security — threat model and reporting">
-<meta property="og:description" content="What the package checks, what it refuses, what is out of reach, and how to report a vulnerability.">
+<meta property="og:title" content="EdgeProc Browser security: what it checks and what it cannot">
+<meta property="og:description" content="What @gainratio/browser checks before your app gets any data, what it refuses, what it can’t protect, and how to report a security problem in private.">
 <meta property="og:url" content="https://browser.gainratio.com/security/">
 <meta property="og:image" content="https://browser.gainratio.com/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,7 +23,7 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "EdgeProc Browser security",
-  "description": "Threat model, security boundaries, key lifecycle, supported versions, and vulnerability reporting for @gainratio/browser.",
+  "description": "What @gainratio/browser checks and refuses, what it can’t protect, how to change keys, and how to report a security problem.",
   "url": "https://browser.gainratio.com/security/",
   "author": { "@type": "Organization", "name": "GainRatio" },
   "isPartOf": {
@@ -55,140 +55,126 @@
     <p class="docs-nav-title">Security</p>
     <a href="#checked">What is checked</a>
     <a href="#boundaries">What is refused</a>
-    <a href="#unprotected">What is not protected</a>
-    <a href="#trust">Trust root</a>
-    <a href="#storage">Local storage</a>
-    <a href="#integration">Integration rules</a>
-    <a href="#supply">Supply chain</a>
+    <a href="#unprotected">What isn’t protected</a>
+    <a href="#integration">What you must do</a>
+    <a href="#trust">Keys and expiry</a>
+    <a href="#storage">Data on the device</a>
+    <a href="#supply">How it is released</a>
     <a href="#versions">Supported versions</a>
-    <a href="#reporting">Report a vulnerability</a>
+    <a href="#reporting">Report a problem</a>
   </aside>
 
   <div class="docs-body">
     <p class="eyebrow">Security</p>
-    <h1>Integrity, with explicit boundaries.</h1>
-    <p class="lede">This package deliberately performs network and browser-storage I/O. The useful review is not “is it encrypted?” but “what exactly does a successful sync prove, what is refused, and what is still the operator's job?”</p>
+    <h1>What it checks, and what it can’t protect</h1>
+    <p class="lede">After a successful sync, you know that the data was signed by a key you trust, that it is complete, and that it isn’t older than what this browser already had. This page explains how, and what stays your job.</p>
 
-    <h2 id="checked">What a successful sync checks</h2>
-    <p>The security boundary is a signed, monotonic pointer. The Worker fetches a pinned trust root (a public key or keyring) without HTTP-cache reuse, verifies the pointer, content-addresses the manifest, bounds compressed and expanded bytes, verifies every chunk and reassembled file, then promotes last.</p>
+    <h2 id="checked">What is checked</h2>
+    <p>These checks run in a worker before your app gets any data:</p>
     <ul class="checks">
-      <li>The trust root is fetched with <code>no-store</code>, capped at 64 KiB before decoding, and parsed strictly.</li>
-      <li>The pointer's Ed25519 signature verifies over canonical JSON bytes under the configured key or keyring.</li>
-      <li>The pointer's <code>sequence</code> is non-negative and has not gone backwards or forked.</li>
-      <li>The manifest matches the content hash the pointer named.</li>
-      <li>Every chunk matches its SHA-256 content address and its signed decompressed size, after a size-bounded decompression.</li>
-      <li>Every reassembled file matches its signed length and SHA-256.</li>
-      <li>A revoked or unlisted signer, and a network pointer past its signed <code>expires_at</code>, are refused.</li>
-      <li>Promotion is one transaction. A pointer can never name a missing chunk.</li>
+      <li><strong>The public key file</strong> is fetched without the browser’s HTTP cache. It may be at most 64 KiB and must have exactly the expected format.</li>
+      <li><strong>The signature</strong> (Ed25519) on the small file that describes the release, called the pointer, must be valid for that key.</li>
+      <li><strong>The sequence number</strong> must not be lower than the one this browser already accepted. The same number with different content is also refused.</li>
+      <li><strong>The signer and date</strong>, if the pointer includes them: the key must be listed and not revoked, and the expiry date must not have passed.</li>
+      <li><strong>The file list</strong> must match the SHA-256 fingerprint in the pointer.</li>
+      <li><strong>Every chunk and every finished file</strong> must match its signed size and SHA-256 fingerprint. Unpacking stops at a size limit.</li>
     </ul>
-    <p>Invalid bytes never become a degraded result. Any failure throws a typed error and the previous good version stays. A network outage is the only condition that may serve cache, and it has its own type (<code>NetworkError</code>) for exactly that reason.</p>
+    <p>The new version replaces the old one only after all of this has passed, in one database transaction.</p>
 
-    <h2 id="boundaries">What is refused, never used with a warning</h2>
-    <p>The documented refusal table is in the <a href="/docs/#errors">documentation</a>. The security-relevant categories are:</p>
+    <h2 id="boundaries">What is refused</h2>
+    <p>If a check fails, you get an error and the previous good version stays. You never get the failed data with a warning attached.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Condition</th><th scope="col">Result</th></tr></thead>
+        <thead><tr><th scope="col">Problem</th><th scope="col">Error</th></tr></thead>
         <tbody>
-          <tr><td>Signature does not verify</td><td><code>SignatureError</code>; nothing is promoted.</td></tr>
-          <tr><td>Signer is revoked or not in the keyring</td><td><code>KeyRevokedError</code> or <code>UnknownKeyError</code>; no fallback to other keys.</td></tr>
-          <tr><td>Trust root is malformed</td><td><code>KeyringError</code>; it verifies nothing.</td></tr>
-          <tr><td>Network pointer is past its signed expiry</td><td><code>PointerExpiredError</code>.</td></tr>
-          <tr><td>Chunk or file content address does not match</td><td><code>IntegrityError</code>; the bad cached row is deleted.</td></tr>
-          <tr><td>Response exceeds its byte cap</td><td><code>ResponseTooLargeError</code>, an <code>IntegrityError</code> on purpose, so sync never falls back to cache for it.</td></tr>
-          <tr><td>Sequence went backwards, or a different pointer appeared at the same sequence</td><td><code>RollbackError</code>.</td></tr>
-          <tr><td>Bundle exceeds a structural cap</td><td><code>SyncCapError</code>.</td></tr>
+          <tr><td>The signature is wrong</td><td><code>SignatureError</code></td></tr>
+          <tr><td>The signer is revoked or not in the list</td><td><code>KeyRevokedError</code> or <code>UnknownKeyError</code>. Other keys aren’t tried.</td></tr>
+          <tr><td>The public key file is malformed</td><td><code>KeyringError</code></td></tr>
+          <tr><td>The pointer from the network has expired</td><td><code>PointerExpiredError</code></td></tr>
+          <tr><td>A chunk or file doesn’t match its fingerprint</td><td><code>IntegrityError</code>. A bad stored copy is deleted.</td></tr>
+          <tr><td>A response is larger than allowed</td><td><code>ResponseTooLargeError</code></td></tr>
+          <tr><td>The sequence number went down, or the same number came with different content</td><td><code>RollbackError</code></td></tr>
+          <tr><td>The bundle has too many files or is too large</td><td><code>SyncCapError</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p>Chunk transport failures classified as <code>NetworkError</code> get six bounded retries with exponential jitter. Integrity, signature, storage, and rollback failures are verdicts and are never retried.</p>
+    <p>A failed check is never retried. Only a network failure (<code>NetworkError</code>) is retried, and only a network failure lets the page use data it already has. If you use the worker, these arrive as an <code>EngineOperationError</code> with a <a href="/docs/#errors">short code</a>.</p>
 
-    <h2 id="unprotected">What it cannot protect</h2>
+    <h2 id="unprotected">What isn’t protected</h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Not protected</th><th scope="col">Why</th></tr></thead>
+        <thead><tr><th scope="col">Situation</th><th scope="col">Why it doesn’t help</th></tr></thead>
         <tbody>
-          <tr><td>A compromised page or browser extension</td><td>It runs with your page's rights. The Worker cannot defend code that can read or rewrite what the page shows.</td></tr>
-          <tr><td>An attacker who controls the public-key URL</td><td>Whoever controls the trust root controls trust. Serve it over HTTPS from a location you control, separately from mutable bundle content.</td></tr>
-          <tr><td>A stolen signing key before you revoke it</td><td>Until the key is revoked and a higher sequence is published, a signature from that key is a valid signature.</td></tr>
-          <tr><td>What your app does with checked data</td><td>The package returns bytes. Parsing, rendering, authorization, and business logic are yours.</td></tr>
-          <tr><td>A compromised device or browser</td><td>The threat model does not include an attacker with control of the device or the browser's code.</td></tr>
-          <tr><td>Secrecy of the data</td><td>Signing is not encryption. The bundle is plaintext. The opt-in <code>/seal</code> export handles passphrase-encrypted files separately.</td></tr>
-          <tr><td>A secure clock</td><td>Expiry uses the device clock unless a <code>now()</code> is injected. A slow clock can accept a pointer past its deadline; a fast one refuses early. Expiry bounds replay windows; it is not a secure time source.</td></tr>
+          <tr><td>Hostile code in your page, or a browser extension</td><td>It has the same rights as your page and can change what the page shows.</td></tr>
+          <tr><td>Someone who can replace your public key file</td><td>Your page trusts whatever that file says. They can sign their own data.</td></tr>
+          <tr><td>A stolen signing key</td><td>Its signatures are valid until you revoke the key and publish with a higher sequence number.</td></tr>
+          <tr><td>Data that must be secret</td><td>Signing isn’t encryption. Anyone who can download the bundle can read it. Passphrase files are a separate feature.</td></tr>
+          <tr><td>Mistakes in how your app uses the data</td><td>You get checked bytes. Reading them, showing them and deciding who may see them is up to your app.</td></tr>
+          <tr><td>A device or browser under someone else’s control</td><td>They can change this code too.</td></tr>
+          <tr><td>A wrong clock</td><td>Expiry uses the device’s clock, unless you pass your own <code>now()</code>. A slow clock accepts data for longer, and a fast one refuses it early.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h2 id="trust">Trust root, rotation, revocation, and expiry</h2>
-    <p>The configured URL serves either exactly 32 bytes (a raw Ed25519 public key, treated as a keyring of one) or a strict <code>edgeproc.keyring/v1</code> JSON keyring. A keyring is size-capped at 64 KiB before decoding; it rejects unknown fields, duplicate ids, malformed hex, and any <code>key_id</code> that is not the first 16 hex characters of SHA-256 of its key. It must leave at least one key unrevoked. A malformed trust root verifies nothing.</p>
-    <div class="grid-2">
-      <div>
-        <h3>Rotation</h3>
-        <p>Publish a keyring listing old key A and new key B, then sign new pointers with B and a <code>key_id</code> naming B at a higher <code>sequence</code>. Clients keep verifying A-signed caches while A is listed and unrevoked. Extending an <code>expires_at</code> or switching signer for the same release also needs a new <code>sequence</code>: the persistent stores refuse to promote a pointer that differs from the active one in any signed field at the same sequence.</p>
-        <h3>Revocation</h3>
-        <p>Listing a key id in <code>revoked</code> makes every signature by that key fail. A pointer naming it fails with <code>KeyRevokedError</code>; a pointer without <code>key_id</code> is accepted only under unrevoked keys. A cached bundle whose pointer was signed by a now-revoked key is refused for offline serving, yet that pointer remains the anti-rollback floor. Revoking a key never lets an older release back in.</p>
-        <h3>Unknown signer</h3>
-        <p>A pointer whose <code>key_id</code> is not in the keyring fails with <code>UnknownKeyError</code>. There is no fallback to other keys.</p>
-      </div>
-      <div>
-        <h3>Expiry as freeze/replay defense</h3>
-        <p><code>expires_at</code> is signed Unix seconds. A network-fetched pointer is refused with <code>PointerExpiredError</code> once <code>now &gt;= expires_at</code>, checked after its signature verifies. A publisher using expiry must re-sign, with a higher <code>sequence</code>, before the deadline, or every online client stops updating.</p>
-        <h3>Offline-expired policy</h3>
-        <p>When the origin is unreachable, sync serves the already-verified cached bundle even if its pointer has expired, and marks the result <code>expired: true</code>. Refusing would brick offline apps that hold intact, authentic bytes; the flag lets the application tell the user the data may be stale. Applications that must never show expired data should treat <code>expired: true</code> as a failure.</p>
-        <h3>The floor survives key changes</h3>
-        <p>The stored active pointer is the floor even when the currently pinned key cannot verify it, after a key rotation or a swapped key. A key change never resets the floor: an older release re-signed by a new key is refused as a rollback. The floor only refuses; the cached bundle is served offline only under a signature the current trust root verifies.</p>
-      </div>
-    </div>
-    <div class="note"><strong>Single-verifier callers.</strong> Code that calls <code>syncIndex</code> with its own <code>verify</code> function keeps its behavior. <code>key_id</code> is covered by the signature but cannot select a key on that path; <code>expires_at</code> is still enforced.</div>
+    <h2 id="integration">What you must do</h2>
+    <ul class="checks">
+      <li>Serve the public key file over HTTPS from a place you control, apart from the bundle.</li>
+      <li>Keep the private key on the machine that publishes. Never put it in the browser or on the web server.</li>
+      <li>If you sign a bundle name and channel, pass <code>expectedBundleId</code> and <code>expectedChannel</code> so that a different bundle is refused.</li>
+      <li>Don’t put secrets in file names or URLs.</li>
+      <li>Don’t show error messages as HTML. They can contain URLs and names chosen by the publisher.</li>
+      <li>If your app must never show expired data, treat <code>expired: true</code> in the result as a failure.</li>
+      <li>If your app must not run without lasting storage, pass <code>cacheFallback: "none"</code>.</li>
+      <li>Use the worker’s report of its network requests as information. It doesn’t block anything, and other code on your site could send fake reports.</li>
+    </ul>
 
-    <h2 id="storage">Local storage is untrusted durable state</h2>
-    <p>The SQLite chunk database on OPFS holds chunks, manifests, the active pointer, and the rollback floor. It is treated as untrusted durable state, not as a trusted cache:</p>
+    <h2 id="trust">Keys and expiry</h2>
+    <p>The public key file holds either one raw 32-byte Ed25519 key or a JSON list of keys (<code>edgeproc.keyring/v1</code>). The list is refused if it has unknown fields, duplicate ids, bad hex, an id that doesn’t match its key, or no key left that isn’t revoked.</p>
+
+    <h3>Replacing a key</h3>
+    <p>Publish a list with both keys. Then sign new releases with the new key, its <code>key_id</code> and a higher sequence number. Data signed with the old key still works until you revoke that key.</p>
+    <p>Changing the signer or the expiry date of a release also needs a new sequence number, because any signed difference under the same number is refused.</p>
+
+    <h3>Revoking a key</h3>
+    <p>Add its id to <code>revoked</code>. Every signature by that key then fails, including on data already stored in the browser, which is no longer used offline.</p>
+
+    <h3>Older releases stay refused</h3>
+    <p>Changing keys never resets the highest sequence number the browser has accepted. An old release signed again with a new key is still refused.</p>
+
+    <h3>Expiry dates</h3>
+    <p><code>expires_at</code> is a signed deadline in Unix seconds. It limits how long someone can keep serving an old release as if it were current. Sign again with a higher sequence number before the deadline, or browsers that are online will stop updating.</p>
+    <p>If the server can’t be reached, data that was already checked can still be used after the deadline. The result then has <code>expired: true</code>, so you can tell the user that the data may be old.</p>
+
+    <p>If you call <code>syncIndex</code> with your own <code>verify</code> function, <code>key_id</code> doesn’t choose a key. <code>expires_at</code> is still checked.</p>
+
+    <h2 id="storage">Data on the device</h2>
+    <p>The stored copy is checked again each time it is used, because other code on your site could have changed it.</p>
     <ul class="plain">
-      <li>Every chunk is re-hashed on read. A mismatch throws <code>IntegrityError</code> and deletes the bad row, so the next sync fetches it again.</li>
-      <li>A trigger refuses any update that lowers the floor (<code>rollback floor may not decrease</code>). Equal-sequence disagreement fails closed.</li>
-      <li>Promotion is one transaction. Chunks are written in bounded batches, then <code>promote()</code> checks every needed chunk is present and the floor does not go backwards before writing the pointer.</li>
-      <li>Migrated 0.2.x content is checked by content address before it is copied, and the migrated floor is the highest legacy sequence, never lower.</li>
-      <li>When OPFS is refused, the cache is an in-memory SQLite database and the rollback floor lasts only for that Worker's life. Sync results report <code>cacheBackend: "sqlite-memory"</code>.</li>
+      <li>Each chunk is hashed again when it is read. If it doesn’t match, you get an <code>IntegrityError</code>, the bad copy is deleted, and the next sync downloads it again.</li>
+      <li>The database refuses any update that would lower the sequence number.</li>
+      <li>If lasting storage isn’t available, everything is held in memory. The record of the highest sequence number is then lost when the worker closes. The result says <code>cacheBackend: "sqlite-memory"</code>.</li>
+      <li>Caches made by version 0.2.x are checked while they are moved to the new format. Their sequence number is kept.</li>
+      <li>Cache names aren’t secret.</li>
     </ul>
-    <p>Cache names and legacy (0.2.x) IndexedDB layouts are local identifiers, not secrets. Layout input is bounded and cannot select arbitrary code or callbacks. The layout is read once, to migrate a 0.2.x cache; the library never writes to IndexedDB.</p>
 
-    <h2 id="integration">Integration rules</h2>
-    <div class="grid-2">
-      <div>
-        <ul class="checks">
-          <li>Pin the expected bundle and channel when the publisher signs those identities. <code>undefined</code> deliberately skips a pin; <code>null</code> requires a legacy absent/null field exactly.</li>
-          <li>Treat the configured public-key URL as a trust root. Serve it over HTTPS and control it separately from mutable bundle content.</li>
-          <li>Keep the private signing key on the publishing machine, never in the browser or on the web server.</li>
-          <li>Do not put secrets in bundle paths or URLs.</li>
-        </ul>
-      </div>
-      <div>
-        <ul class="checks">
-          <li>Worker error messages can include URLs or producer-controlled identifiers. Do not render them as HTML.</li>
-          <li>The network sentinel is evidence about requests, not an access-control mechanism. Same-origin channel messages are shape-checked but are not treated as authenticated actors.</li>
-          <li>Applications that must never show expired data should treat <code>expired: true</code> as a failure.</li>
-          <li>Use <code>cacheFallback: "none"</code> if the app must not run without persistent storage.</li>
-        </ul>
-      </div>
-    </div>
-
-    <h2 id="supply">Supply chain and release checking</h2>
-    <p><code>@gainratio/browser</code> releases publish from CI with npm provenance, which <code>npm audit signatures</code> checks. 0.1.0, published under the old name <code>@edgeproc/browser</code>, was a hand-published bootstrap and carries no npm provenance; that name is deprecated. For an exact-Git-commit install, the build refuses if a clean rebuild of <code>dist/</code> differs from the committed output (<code>pnpm verify:dist</code>).</p>
-    <p>Runtime dependencies are <code>@noble/ed25519</code>, <code>@hpcc-js/wasm-zstd</code>, and, for the opt-in <code>/seal</code> export only, <code>age-encryption</code>. The chunk store and the optional SQLite subpaths share pinned local WASM assets and do not load code from a CDN.</p>
+    <h2 id="supply">How it is released</h2>
+    <p>Releases of <code>@gainratio/browser</code> are published from CI with npm provenance, which links the package to its source and build. You can check it with <code>npm audit signatures</code>. The first release, 0.1.0 under the old name <code>@edgeproc/browser</code>, was published by hand and has no provenance.</p>
+    <p>The compiled files are also in the repository. CI rebuilds them and fails if they differ (<code>pnpm verify:dist</code>).</p>
+    <p>There are three runtime dependencies: <code>@noble/ed25519</code>, <code>@hpcc-js/wasm-zstd</code> and <code>age-encryption</code>, which is used only for passphrase files. SQLite is included in the package, and no code is loaded from a CDN.</p>
 
     <h2 id="versions">Supported versions</h2>
-    <p>This project is pre-1.0. Only the latest published version gets fixes. Version 0.4.7 is current. Once 1.0 ships, the latest minor of the current major will be supported as well.</p>
+    <p>Only the newest version gets fixes. That is 0.4.7. After 1.0, the latest minor version of the current major version will be supported.</p>
 
-    <h2 id="reporting">Report a vulnerability</h2>
-    <p>Please do <strong>not</strong> open a public issue for a security problem. Report it privately in one of two ways:</p>
+    <h2 id="reporting">Report a security problem</h2>
+    <p>Please do <strong>not</strong> open a public issue. Report it privately in one of these ways:</p>
     <ol class="plain">
-      <li><strong>Preferred:</strong> use GitHub's private reporting. Open a draft advisory in the <a href="https://github.com/gainratio/edgeproc-browser/security/advisories/new">repository's Security tab</a>. This keeps the discussion in the repo and lets the maintainers issue a CVE if one is warranted.</li>
+      <li><strong>Preferred:</strong> open a private report in the <a href="https://github.com/gainratio/edgeproc-browser/security/advisories/new">repository’s Security tab</a>.</li>
       <li>Email <a href="mailto:harish.seshadri@gmail.com?subject=SECURITY">harish.seshadri@gmail.com</a> with <code>SECURITY</code> in the subject.</li>
     </ol>
-    <p>Please include what you can: the version, a description of the problem, and the smallest input that reproduces it. Use non-sensitive data in the reproduction; do not include private keys, production payloads, or other secrets.</p>
-    <p>The project aims to acknowledge a report within 5 working days and to ship a fix, or an explanation of why it is not a vulnerability, within 30 days.</p>
+    <p>Include the version, what goes wrong, and the smallest input that shows it. Don’t send private keys or real customer data. We aim to reply within 5 working days. Within 30 days we aim to ship a fix, or explain why it isn’t a security problem.</p>
 
-    <h2>Read next</h2>
-    <p><a href="/docs/">Documentation</a> · <a href="/examples/">Examples</a> · <a href="https://github.com/gainratio/edgeproc-browser/blob/main/SECURITY.md">SECURITY.md</a> · <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/ARCHITECTURE.md">Architecture</a></p>
+    <h2>Next</h2>
+    <p><a href="/docs/">Documentation</a> · <a href="/examples/">Examples</a> · <a href="https://github.com/gainratio/edgeproc-browser/blob/main/SECURITY.md">SECURITY.md</a> · <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/ARCHITECTURE.md">How it works inside</a></p>
   </div>
 </main>
 
