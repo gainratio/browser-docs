@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EdgeProc Browser docs: install and use @gainratio/browser</title>
+<title>@gainratio/browser docs: install it and check signed data</title>
 <meta name="description" content="How to install @gainratio/browser, publish signed data, check it in the browser and read it offline. Covers options, errors, SQL, vectors and limits.">
 <link rel="canonical" href="https://browser.gainratio.com/docs/">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#0f5f56">
 <meta property="og:type" content="article">
-<meta property="og:title" content="EdgeProc Browser docs: install and use @gainratio/browser">
+<meta property="og:title" content="@gainratio/browser docs: install it and check signed data">
 <meta property="og:description" content="How to install @gainratio/browser, publish signed data, check it in the browser and read it offline. Covers options, errors, SQL, vectors and limits.">
 <meta property="og:url" content="https://browser.gainratio.com/docs/">
 <meta property="og:image" content="https://browser.gainratio.com/assets/og-image.png">
@@ -22,7 +22,7 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "EdgeProc Browser documentation",
+  "headline": "@gainratio/browser documentation",
   "description": "How to install @gainratio/browser, publish signed data, check it in the browser and read the files offline.",
   "url": "https://browser.gainratio.com/docs/",
   "author": { "@type": "Organization", "name": "GainRatio" },
@@ -39,7 +39,7 @@
 
 <header class="site-header">
   <div class="wrap nav">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true">B</span> EdgeProc Browser</a>
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">B</span> @gainratio/browser</a>
     <nav class="nav-links" aria-label="Primary">
       <a href="/docs/" aria-current="page">Docs</a>
       <a href="/examples/">Examples</a>
@@ -71,8 +71,8 @@
 
   <div class="docs-body">
     <p class="eyebrow">Documentation</p>
-    <h1>Using EdgeProc Browser</h1>
-    <p class="lede">How to install <code>@gainratio/browser</code>, publish signed data, and have your page check it before use. If you haven’t seen it work yet, start with the <a href="/#quickstart">five-step example</a>.</p>
+    <h1>Using @gainratio/browser</h1>
+    <p class="lede">How to install the library, publish signed data, and have your page check it before use. If you haven’t seen it work yet, start with the <a href="/#quickstart">five-step example</a>.</p>
 
     <h2 id="install">Install</h2>
     <pre><code>npm install @gainratio/browser</code></pre>
@@ -81,7 +81,7 @@
     <h3>What you need</h3>
     <ul class="plain">
       <li><strong>To build your page:</strong> Node 22.13 or newer, and a bundler. The examples use Vite.</li>
-      <li><strong>To sign and publish data:</strong> <a href="https://docs.astral.sh/uv/">uv</a>, which runs the Python tool <code>edge-proc</code>.</li>
+      <li><strong>To sign and publish data:</strong> <a href="https://docs.astral.sh/uv/">uv</a>, which runs <a href="https://github.com/gainratio/edge-proc">EdgeProc</a>, the Python library that signs the data.</li>
       <li><strong>To keep data between visits:</strong> a browser with OPFS, the private file storage that current browsers give each site. Without it, data is held in memory and downloaded again next time.</li>
     </ul>
 

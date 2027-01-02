@@ -1,5 +1,5 @@
 /**
- * Deployment gate for the EdgeProc Browser documentation site.
+ * Deployment gate for the @gainratio/browser documentation site.
  *
  * Fails on missing metadata, broken internal links or anchors, missing
  * sitemap entries, missing assets, invalid tag structure, inline executable
@@ -465,6 +465,17 @@ if (existsSync(join(ROOT, "llms.txt"))) {
   }
 }
 
+/* One sentence describes the project, word for word the same in every place. */
+const home = read("index.html");
+const sentence = home.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
+const copies = home.split(sentence).length - 1;
+if (copies !== 5) {
+  fail(`index.html has ${copies} copies of the description; needs 5 (description, og, twitter, JSON-LD, first screen)`);
+}
+for (const file of ["llms.txt", "README.md"]) {
+  if (!read(file).includes(`\n> ${sentence}`)) fail(`${file} doesn't have the home page's description`);
+}
+
 /* Security headers and caching. */
 const headers = read("_headers");
 const cspLines = headers
@@ -531,11 +542,11 @@ if (existsSync(distDir)) {
 }
 
 if (issues.length > 0) {
-  console.error(`EdgeProc Browser site contract failed (${issues.length}):`);
+  console.error(`@gainratio/browser site contract failed (${issues.length}):`);
   for (const issue of issues) console.error(`- ${issue}`);
   process.exit(1);
 }
 
 console.log(
-  `EdgeProc Browser site contract passed: ${PAGES.length} pages, ${UTILITY.length} utility page, metadata, JSON-LD, sitemap, links, anchors, structure, security headers.`,
+  `@gainratio/browser site contract passed: ${PAGES.length} pages, ${UTILITY.length} utility page, metadata, JSON-LD, sitemap, links, anchors, structure, security headers.`,
 );

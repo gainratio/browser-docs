@@ -1,11 +1,11 @@
-# @gainratio/browser (EdgeProc Browser): signed data, checked in the browser
+# @gainratio/browser
 
-> A TypeScript library (`@gainratio/browser` 0.4.7 on npm, MIT license) for web apps that download data files. You sign the data when you publish it. A Web Worker checks the Ed25519 signature and the SHA-256 of every part before your app gets the data, refuses older versions, and keeps the checked copy in the browser for offline use.
+> A TypeScript library that lets a web page check that the data it downloads really came from you, then keeps it for offline use. You sign the data when you publish it. A Web Worker checks the Ed25519 signature and the SHA-256 of every part before your app gets the data, and refuses a version older than the one it has. The current version is 0.4.7 on npm. Free, MIT license.
 
 - Site: https://browser.gainratio.com/
 - Source code: https://github.com/gainratio/edgeproc-browser
 - npm package: https://www.npmjs.com/package/@gainratio/browser
-- Python tool that signs and publishes the data (`edge-proc`): https://github.com/gainratio/edge-proc
+- EdgeProc, the Python library that signs the data (`edge-proc` on PyPI): https://github.com/gainratio/edge-proc
 - Project page: https://open-source.gainratio.com/edgeproc-browser/
 - All GainRatio open source: https://open-source.gainratio.com/
 - Sitemap: https://browser.gainratio.com/sitemap.xml
@@ -19,7 +19,7 @@
 
 ## Limits
 
-- It does not sign or publish data. The Python tool does.
+- It does not sign or publish data. EdgeProc does.
 - A browser that has no earlier copy cannot tell that a signed release is old. An expiry date, signed into the release, limits this.
 - The data is signed, not encrypted.
 - It is tested in Chromium, with a shorter test in Firefox. Safari is not tested.

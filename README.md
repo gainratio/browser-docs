@@ -1,8 +1,8 @@
 # browser.gainratio.com
 
-The website for [`@gainratio/browser`](https://www.npmjs.com/package/@gainratio/browser), a library that lets a web app check its data files before using them. The library itself is in [gainratio/edgeproc-browser](https://github.com/gainratio/edgeproc-browser).
+The website for [@gainratio/browser](https://github.com/gainratio/edgeproc-browser).
 
-Say your web app downloads a price list. If a server sends an old copy or a damaged one, your app will probably use it anyway. With this library, you sign the file when you publish it, and the browser refuses it if it was changed or is older than the one it already has.
+> A TypeScript library that lets a web page check that the data it downloads really came from you, then keeps it for offline use.
 
 The site is plain HTML and CSS. It has no JavaScript, no trackers and nothing loaded from other sites.
 
@@ -14,7 +14,7 @@ You need Node 22 or newer. There's nothing to install.
 npm run gate
 ```
 
-This builds `dist/` and checks the HTML, links, page descriptions, structured data, `llms.txt` and security headers. It ends with `EdgeProc Browser site contract passed`.
+This builds `dist/` and checks the HTML, links, page descriptions, structured data, `llms.txt` and security headers. It ends with `@gainratio/browser site contract passed`.
 
 To look at the site, serve that folder:
 
