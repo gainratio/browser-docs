@@ -159,7 +159,7 @@ cp keyring.json public/public.key</code></pre>
     <pre><code>uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc keyring show keys/public.key <span class="opt">--pretty</span>
 uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc keyring revoke keyring.json OLD_KEY_ID
 cp keyring.json public/public.key</code></pre>
-    <p>After that, browsers refuse everything that was signed with the old key, including data they have stored. The docs say <a href="/docs/#keyring">what is in the list</a>.</p>
+    <p>After that, browsers refuse everything that was signed with the old key, including data they have saved. The docs say <a href="/docs/#keyring">what is in the list</a>.</p>
 
     <h2 id="cache">Find out where the data is kept</h2>
     <p>Each sync result says whether the data will still be there after a reload. Put this in <code>main.js</code>, where <code>client</code> is made:</p>
@@ -175,7 +175,7 @@ if ("reason" in result.cacheStorage) {
     </div>
     <p>If your app must not run without lasting storage, set <code>cacheFallback</code> to <code>"none"</code>. Then nothing is downloaded, and you get an error instead:</p>
     <div class="code">
-      <div class="code-head"><strong>stop if nothing can be stored</strong><span>runs in the page</span></div>
+      <div class="code-head"><strong>stop if nothing can be saved</strong><span>runs in the page</span></div>
       <pre><code>import { EngineStorageUnavailableError } from "@gainratio/browser";
 
 try {

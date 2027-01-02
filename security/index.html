@@ -92,7 +92,7 @@
         <tbody>
           <tr><td>Hostile code in your page, or a browser extension</td><td>It has the same rights as your page and can change what the page shows.</td></tr>
           <tr><td>Someone who can replace your public key file</td><td>Your page trusts whatever that file says. They can sign their own data. The same goes for someone who can change your page’s code.</td></tr>
-          <tr><td>An old release shown to a new visitor</td><td>A browser with no stored copy has nothing to compare with, so an old signed release passes. The same is true after the stored data is cleared. An expiry date limits how long an old release is accepted.</td></tr>
+          <tr><td>An old release shown to a new visitor</td><td>A browser with no saved copy has nothing to compare with, so an old signed release passes. The same is true after the saved copy is deleted. An expiry date limits how long an old release is accepted.</td></tr>
           <tr><td>A server that stops offering new releases</td><td>The page keeps using the copy it has, and the sync result <a href="/docs/#known-problems">doesn’t say so</a>. An expiry date limits how long this goes unnoticed.</td></tr>
           <tr><td>A mistake in the data you signed</td><td>It checks that you signed the data, not that the data is right.</td></tr>
           <tr><td>A stolen signing key</td><td>Its signatures are valid until you revoke the key and publish with a higher sequence number.</td></tr>
@@ -124,7 +124,7 @@
     <p>Changing the signer or the expiry date of a release also needs a new sequence number, because any signed difference under the same number is refused.</p>
 
     <h3>Revoking a key</h3>
-    <p>Add its id to <code>revoked</code>. Once a browser has the new key file, it refuses every signature by that key, including on data it has already stored. While it can’t download the key file, it goes on using the old one. Somebody with the revoked key can then still give it a new release.</p>
+    <p>Add its id to <code>revoked</code>. Once a browser has the new key file, it refuses every signature by that key, including on data it has already saved. While it can’t download the key file, it goes on using the old one. Somebody with the revoked key can then still give it a new release.</p>
 
     <h3>Older releases stay refused</h3>
     <p>Changing keys never resets the highest sequence number the browser has accepted. An old release signed again with a new key is still refused.</p>
@@ -136,7 +136,7 @@
     <p>If you call <code>syncIndex</code> with your own <code>verify</code> function, <code>key_id</code> doesn’t choose a key. <code>expires_at</code> is still checked.</p>
 
     <h2 id="storage">Data on the device</h2>
-    <p>The stored copy is checked again each time it is used, because other code on your site could have changed it.</p>
+    <p>The saved copy is checked again each time it is used, because other code on your site could have changed it.</p>
     <ul class="plain">
       <li>Each chunk is hashed again when it is read. If it doesn’t match, you get an <code>IntegrityError</code>, the bad copy is deleted, and the next sync downloads it again.</li>
       <li>The database refuses any update that would lower the sequence number.</li>
