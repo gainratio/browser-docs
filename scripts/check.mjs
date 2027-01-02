@@ -5,6 +5,7 @@
  * sitemap entries, missing assets, invalid tag structure, inline executable
  * code, external resources, or a weak security header policy.
  */
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,6 +60,11 @@ function route(path) {
 
 function read(file) {
   return readFileSync(join(ROOT, file), "utf8");
+}
+
+/** Browsers keep the files in assets/ for a year (see _headers). So a file that changed needs a new address. */
+function addressOf(asset) {
+  return `${asset}?v=${createHash("sha256").update(readFileSync(join(ROOT, asset))).digest("hex").slice(0, 8)}`;
 }
 
 /** A small tag scanner that respects quoted attributes and skips script bodies. */
@@ -136,6 +142,11 @@ function link(tags, rel) {
 
 function checkStructure(file, html) {
   const tags = scanTags(html);
+
+  for (const [, address, asset] of html.matchAll(/\/((assets\/[\w.-]+)[^"]*)"/g)) {
+    if (address !== addressOf(asset)) fail(`${file}: change ${address} to ${addressOf(asset)}`);
+  }
+
   const stack = [];
   for (const tag of tags) {
     if (tag.closing) {
@@ -255,7 +266,7 @@ function checkPage(page) {
   const viewport = meta(tags, "viewport") ?? "";
   if (!viewport.includes("width=device-width")) fail(`${file}: bad viewport "${viewport}"`);
   const ogImage = tags.find((tag) => tag.name === "meta" && tag.attrs.property?.toLowerCase() === "og:image")?.attrs.content;
-  if (ogImage !== `${SITE}/assets/og-image.png`) fail(`${file}: missing or unexpected og:image "${ogImage ?? ""}"`);
+  if (ogImage !== `${SITE}/${addressOf("assets/og-image.png")}`) fail(`${file}: missing or unexpected og:image "${ogImage ?? ""}"`);
 
   if (titles.has(title)) fail(`${file}: duplicate title with ${titles.get(title)}`);
   else titles.set(title, file);
@@ -474,8 +485,11 @@ if (existsSync(join(ROOT, "llms.txt"))) {
 const home = read("index.html");
 const sentence = home.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
 const copies = home.split(sentence).length - 1;
-if (copies !== 5) {
-  fail(`index.html has ${copies} copies of the description; needs 5 (description, og, twitter, JSON-LD, first screen)`);
+if (copies !== 4) {
+  fail(`index.html has ${copies} copies of the description; needs 4 (description, og, twitter, JSON-LD)`);
+}
+if (!home.includes(`<strong>@gainratio/browser</strong> is a${sentence.slice(1)}`)) {
+  fail("index.html: the first screen doesn't say what the library is in the words of the description");
 }
 for (const file of ["llms.txt", "README.md"]) {
   if (!read(file).includes(`\n> ${sentence}`)) fail(`${file} doesn't have the home page's description`);

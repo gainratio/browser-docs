@@ -34,7 +34,7 @@ python3 -m http.server -d dist 8000   # then open http://localhost:8000
 | `llms.txt` | A short summary of the site for AI tools |
 | `_headers` | Security and caching headers for Cloudflare Pages |
 | `scripts/build.mjs` | Copies the listed public files into `dist/`. Add new public files to that list |
-| `scripts/check.mjs` | The checks that `npm run gate` runs |
+| `scripts/check.mjs` | The checks that `npm run gate` runs. If you change a file in `assets/`, it tells you the new address to write, because browsers keep the old file for a year |
 | `scripts/live-probe.mjs` | Checks the live site (`npm run probe:live`) |
 
 When a new version of the library comes out, update the version number on every page that shows it.
