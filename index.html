@@ -68,7 +68,7 @@
       <p class="eyebrow">Free, MIT license</p>
       <h1 id="hero-heading">Make your web app check its data before using it.</h1>
       <p class="lede">Say your web app downloads a price list. If a server sends an old copy or a damaged one, your app will probably use it anyway, and nobody will notice.</p>
-      <p class="lede"><strong>@gainratio/browser:</strong> A TypeScript library that lets a web page check that the data it downloads really came from you, then keeps it for offline use. You sign the file when you publish it. If it was changed on the way, or is older than the one the browser already has, your app gets an error instead of the file.</p>
+      <p class="lede"><strong>@gainratio/browser:</strong> A TypeScript library that lets a web page check that the data it downloads really came from you, then keeps it for offline use. If a file was changed on the way, or is older than the one the browser already has, your app gets an error instead of the file.</p>
       <div class="hero-actions">
         <a class="btn" href="#quickstart">Try it in five steps</a>
         <a class="btn secondary" href="/docs/">Read the docs</a>
@@ -76,13 +76,14 @@
       <ul class="pill-row" aria-label="At a glance">
         <li class="pill">Version 0.4.7, early release</li>
       </ul>
-      <p class="muted">On someone’s first visit there’s no earlier copy to compare with, so an old one can get through. If that matters, <a href="/docs/#keyring">add an expiry date</a> when you sign.</p>
+      <p class="muted">On someone’s first visit there’s no earlier copy to compare with, so an old one can get through. If that matters, <a href="/docs/#keyring">add an expiry date</a> when you publish.</p>
     </div>
   </section>
 
   <section class="band" id="how" aria-labelledby="how-heading">
     <div class="wrap">
       <h2 id="how-heading">How it works</h2>
+      <p>You sign a file with your private key, which only you have. That makes a signature, a code that fits only that exact file. The page checks it with your public key, which can’t make new signatures. If a single letter in the file changes, the signature no longer fits.</p>
       <ol class="flow" aria-label="How signed data reaches the page">
         <li class="flow-step"><strong>1. You sign</strong><span>You run one command on a folder of data. It writes signed files that you can put on any web server.</span></li>
         <li class="flow-arrow" aria-hidden="true">→</li>
@@ -114,20 +115,21 @@ npm install @gainratio/browser vite</code></pre>
         <h3><span class="step">Step 2</span> Sign a folder of data</h3>
         <pre><code>mkdir data
 echo '{"sku": "A-100", "name": "Blue mug", "price": 12.5}' &gt; data/prices.json
-uvx --from 'edge-proc[bundles]' edgeproc keygen --out keys
-uvx --from 'edge-proc[bundles]' edgeproc publish \
-  --src data --origin-dir public/bundle \
-  --key keys/private.key --version v1 \
-  --bundle-id prices --sequence 1
+uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc keygen <span class="opt">--out keys</span>
+uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc publish \
+  <span class="opt">--src data</span> <span class="opt">--origin-dir public/bundle</span> \
+  <span class="opt">--key keys/private.key</span> <span class="opt">--version v1</span> \
+  <span class="opt">--bundle-id prices</span> <span class="opt">--sequence 1</span>
 cp keys/public.key public/public.key</code></pre>
-        <p>This makes a key pair, signs the folder, and copies the public key to where the page can read it. Never put <code>keys/private.key</code> on a web server.</p>
-        <div class="note"><strong>Raise <code>--sequence</code> every time you publish.</strong> The page uses this number to refuse older versions, and it won’t accept data without one.</div>
+        <p>This makes your two keys, signs the folder with the private one, and copies the public one to where the page can read it. Never put <code>keys/private.key</code> on a web server.</p>
+        <div class="note"><strong>Raise <code class="opt">--sequence</code> every time you publish.</strong> The page uses this number to refuse older versions, and it won’t accept data without one. Here is <a href="/examples/#new-version">how to publish version 2</a>.</div>
       </div>
 
       <div class="step-block">
-        <h3><span class="step">Step 3</span> Add the background worker</h3>
+        <h3><span class="step">Step 3</span> Add the worker</h3>
+        <p>The downloading and checking happen in this file, in the background, so your page doesn’t freeze.</p>
         <div class="code">
-          <div class="code-head"><strong>edgeproc.worker.js</strong><span>Web Worker entry</span></div>
+          <div class="code-head"><strong>edgeproc.worker.js</strong><span>runs in the background</span></div>
           <pre><code>import "@gainratio/browser/worker";</code></pre>
         </div>
       </div>
@@ -135,7 +137,7 @@ cp keys/public.key public/public.key</code></pre>
       <div class="step-block">
         <h3><span class="step">Step 4</span> Add the page</h3>
         <div class="code">
-          <div class="code-head"><strong>main.js</strong><span>main thread</span></div>
+          <div class="code-head"><strong>main.js</strong><span>runs in the page</span></div>
           <pre><code>import { EngineClient } from "@gainratio/browser";
 import EdgeProcWorker from "./edgeproc.worker.js?worker";
 
@@ -165,7 +167,7 @@ try {
         <p>Open <code>http://localhost:5173</code>. You should see:</p>
         <pre><code>verified v1 (1 fetched, 0 reused)
 {"sku": "A-100", "name": "Blue mug", "price": 12.5}</code></pre>
-        <p>Reload the page and it says <code>0 fetched, 1 reused</code>, because the checked copy is already in the browser.</p>
+        <p>The file came as one piece, so 1 was fetched. Reload the page and it says <code>0 fetched, 1 reused</code>, because the checked copy is already in the browser.</p>
         <p>To see it refuse bad data, <a href="/examples/#tamper">change one byte of the file</a> and open the page in a private window.</p>
       </div>
     </div>
@@ -192,8 +194,8 @@ try {
           <p>Anyone who can change your page’s code or your public key file can get round the check. So can a malicious browser extension. Keep both on a site you control.</p>
         </div>
         <div class="card">
-          <h3>It isn’t tested in Safari</h3>
-          <p>Chromium gets the full set of browser tests and Firefox gets a shorter one. Real Safari hasn’t been tested. See <a href="/docs/#browsers">browser support</a>.</p>
+          <h3>We haven’t tested it in Safari</h3>
+          <p>The example above works in WebKit, the engine inside Safari. But we haven’t tried a real Mac or iPhone, so test your own page there first. See <a href="/docs/#browsers">browser support</a>.</p>
         </div>
         <div class="card">
           <h3>It isn’t version 1.0 yet</h3>
@@ -213,7 +215,9 @@ try {
       <h3>Does it phone home?</h3>
       <p>No. It has no analytics and loads no code from other sites. Syncing requests only the data and the public key, from the addresses you give it.</p>
       <h3>Where is the data kept?</h3>
-      <p>In a SQLite database in the browser’s private file storage (OPFS). If the browser doesn’t allow that, the data is held in memory and downloaded again next time.</p>
+      <p>In a SQLite database in the browser’s private file storage (OPFS). Some browsers don’t allow that in a private window. The data is then held in memory, and downloaded again next time. If a visitor blocks all site data, <a href="/docs/#known-problems">the library doesn’t work</a>.</p>
+      <h3>How much does it add to my page?</h3>
+      <p>About 4 KB to the page’s own script. The worker then loads about 1.5 MB in the background (730 KB compressed). Most of that is SQLite.</p>
     </div>
   </section>
 
@@ -228,7 +232,7 @@ try {
         </div>
         <div class="card">
           <h3>Examples</h3>
-          <p>Code to copy, including the same check in Node, changing keys, SQL and search.</p>
+          <p>See a changed file refused, publish a new version, change keys, and run the same check in Node.</p>
           <p><a href="/examples/">Browse examples</a></p>
         </div>
         <div class="card">

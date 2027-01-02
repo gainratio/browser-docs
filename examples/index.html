@@ -53,56 +53,40 @@
 <main id="main" class="wrap docs-layout">
   <aside class="docs-nav" aria-label="Examples">
     <p class="docs-nav-title">Examples</p>
-    <a href="#vite">Sync with Vite</a>
-    <a href="#core">Check in Node</a>
-    <a href="#cache">Where data is kept</a>
-    <a href="#keyring">Changing keys</a>
-    <a href="#sql">SQL</a>
-    <a href="#vector">Vector search</a>
-    <a href="#seal">Passphrase files</a>
     <a href="#tamper">Change a file</a>
+    <a href="#core">Check in Node</a>
+    <a href="#new-version">A new version</a>
+    <a href="#keyring">Changing keys</a>
+    <a href="#cache">Where data is kept</a>
     <a href="#next">Next</a>
   </aside>
 
   <div class="docs-body">
     <p class="eyebrow">Examples</p>
     <h1>Examples to copy</h1>
-    <p class="lede">The first two examples use the files from the <a href="/#quickstart">five-step example</a> on the home page, so do that first. The others can be added to any project that has the package installed.</p>
+    <p class="lede">These go on from the <a href="/#quickstart">five-step example</a> on the home page. Do that first, then these in order.</p>
 
-    <h2 id="vite">Sync signed data with Vite</h2>
-    <p>Put the worker in its own file, so that Vite can build it:</p>
+    <h2 id="tamper">Change a file and watch it fail</h2>
+    <p>Change one byte of the published data. Then open the page in a new private window. Your normal window already has the checked copy, so it wouldn’t download the file again.</p>
     <div class="code">
-      <div class="code-head"><strong>src/edgeproc.worker.ts</strong><span>Worker entry</span></div>
-      <pre><code>import "@gainratio/browser/worker";</code></pre>
+      <div class="code-head"><strong>terminal</strong><span>change one byte</span></div>
+      <pre><code>node -e "
+const fs = require('fs'), dir = 'public/bundle/chunk/';
+for (const name of fs.readdirSync(dir)) {
+  const bytes = fs.readFileSync(dir + name);
+  bytes[9] ^= 1;
+  fs.writeFileSync(dir + name, bytes);
+}"</code></pre>
     </div>
+    <p>The page refuses the data. The long number is the fingerprint that the piece should have had:</p>
     <div class="code">
-      <div class="code-head"><strong>src/main.ts</strong><span>main thread</span></div>
-      <pre><code>import { EngineClient } from "@gainratio/browser";
-import EdgeProcWorker from "./edgeproc.worker?worker";
-
-const client = new EngineClient(new EdgeProcWorker(), { idleTimeoutMs: 60_000 });
-const result = await client.sync("/bundle", "/public.key", {
-  wantedPaths: ["prices.json"],
-  onProgress: ({ phase }) =&gt; console.log(phase),
-});
-
-const bytes = await client.readFile("prices.json");
-console.log(`verified ${result.version} (${result.chunksFetched} fetched, ${result.chunksReused} reused)`);
-console.log(new TextDecoder().decode(bytes));</code></pre>
+      <div class="code-head"><strong>the page</strong><span>refused</span></div>
+      <pre><code>refused (integrity): chunk 34fa454858ceada20cfa0cd5236eb70f90e1021ed3bd03a6c9d5332597b3cc12 failed content-address check</code></pre>
     </div>
-    <p>The first visit downloads the one chunk of data. After a reload, the checked copy is used instead:</p>
-    <div class="code">
-      <div class="code-head"><strong>console</strong><span>first run, then reload</span></div>
-      <pre><code>verified v1 (1 fetched, 0 reused)
-{"sku": "A-100", "name": "Blue mug", "price": 12.5}
-
-verified v1 (0 fetched, 1 reused)
-{"sku": "A-100", "name": "Blue mug", "price": 12.5}</code></pre>
-    </div>
-    <p>You can also refuse a bundle that was signed for something else. Publish with <code>--bind-identity --channel stable</code>, then add <code>expectedBundleId: "prices"</code> and <code>expectedChannel: "stable"</code> to the sync options.</p>
+    <p>Run the same command again to undo the change.</p>
 
     <h2 id="core">Run the same check in Node</h2>
-    <p>This script checks the published files without a browser and without the network. Save it in the same project and run <code>node check.mjs</code>.</p>
+    <p>This script checks the published files without a browser and without the network. Save it in the same folder and run <code>node check.mjs</code>.</p>
     <div class="code">
       <div class="code-head"><strong>check.mjs</strong><span>Node 22.13 or newer</span></div>
       <pre><code>import { readFile } from "node:fs/promises";
@@ -135,10 +119,52 @@ refused: IntegrityError: chunk 34fa454858ceada20cfa0cd5236eb70f90e1021ed3bd03a6c
     </div>
     <p>For a larger example, clone the repository and run <code>pnpm demo</code>. It uses a bundle of 783 chunks. It also shows that a second sync downloads nothing, and that changing one bit of the public key makes the check fail.</p>
 
-    <h2 id="cache">Find out where the data is kept</h2>
-    <p>Each sync result says whether the data will still be there after a reload:</p>
+    <h2 id="new-version">Publish a new version</h2>
+    <p>Keep a copy of <code>latest</code>, the signed file that names the current version. You’ll need it in a moment. Then change the price, and publish with a higher <code class="opt">--sequence</code>:</p>
     <div class="code">
-      <div class="code-head"><strong>report the backend</strong><span>main thread</span></div>
+      <div class="code-head"><strong>terminal</strong><span>version 2</span></div>
+      <pre><code>cp public/bundle/latest latest-v1
+echo '{"sku": "A-100", "name": "Blue mug", "price": 11}' &gt; data/prices.json
+uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc publish \
+  <span class="opt">--src data</span> <span class="opt">--origin-dir public/bundle</span> \
+  <span class="opt">--key keys/private.key</span> <span class="opt">--version v2</span> \
+  <span class="opt">--bundle-id prices</span> <span class="opt">--sequence 2</span></code></pre>
+    </div>
+    <p>Reload the page, in the window you used first:</p>
+    <div class="code">
+      <div class="code-head"><strong>the page</strong><span>the new price</span></div>
+      <pre><code>verified v2 (1 fetched, 0 reused)
+{"sku": "A-100", "name": "Blue mug", "price": 11}</code></pre>
+    </div>
+    <p>Now put the old version back, as a server that was hacked or is out of date might do, and reload again:</p>
+    <pre><code>cp latest-v1 public/bundle/latest</code></pre>
+    <div class="code">
+      <div class="code-head"><strong>the page</strong><span>refused</span></div>
+      <pre><code>refused (rollback): refusing rollback: sequence is not fresher than the active pointer's</code></pre>
+    </div>
+    <p>Version 2 is still in the browser, so your app could go on showing it with <code>readFile()</code>.</p>
+
+    <h2 id="keyring">Change signing keys</h2>
+    <p>You can move to a new key without breaking the pages that people already use. First make the new key, and replace the public key file with a list that holds both:</p>
+    <pre><code>uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc keygen <span class="opt">--out new-keys</span>
+uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc keyring init \
+  keys/public.key new-keys/public.key <span class="opt">--out keyring.json</span>
+cp keyring.json public/public.key</code></pre>
+    <p>Put that file online. Then sign with the new key:</p>
+    <pre><code>uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc publish \
+  <span class="opt">--src data</span> <span class="opt">--origin-dir public/bundle</span> \
+  <span class="opt">--key new-keys/private.key</span> <span class="opt">--version v3</span> \
+  <span class="opt">--bundle-id prices</span> <span class="opt">--sequence 3</span></code></pre>
+    <p>The page now says <code>verified v3</code>. Once that version is online, block the old key. The first command prints its id. Put it in place of <code>OLD_KEY_ID</code>:</p>
+    <pre><code>uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc keyring show keys/public.key <span class="opt">--pretty</span>
+uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc keyring revoke keyring.json OLD_KEY_ID
+cp keyring.json public/public.key</code></pre>
+    <p>After that, browsers refuse everything that was signed with the old key, including data they have stored. The docs say <a href="/docs/#keyring">what is in the list</a>.</p>
+
+    <h2 id="cache">Find out where the data is kept</h2>
+    <p>Each sync result says whether the data will still be there after a reload. Put this in <code>main.js</code>, where <code>client</code> is made:</p>
+    <div class="code">
+      <div class="code-head"><strong>is it kept?</strong><span>runs in the page</span></div>
       <pre><code>const result = await client.sync("/bundle", "/public.key");
 if (result.cacheBackend === "sqlite-memory") {
   console.warn("Offline copy will not survive a reload in this browser.");
@@ -149,7 +175,7 @@ if ("reason" in result.cacheStorage) {
     </div>
     <p>If your app must not run without lasting storage, set <code>cacheFallback</code> to <code>"none"</code>. Then nothing is downloaded, and you get an error instead:</p>
     <div class="code">
-      <div class="code-head"><strong>fail closed</strong><span>no in-memory cache</span></div>
+      <div class="code-head"><strong>stop if nothing can be stored</strong><span>runs in the page</span></div>
       <pre><code>import { EngineStorageUnavailableError } from "@gainratio/browser";
 
 try {
@@ -162,102 +188,9 @@ try {
     </div>
     <p>The worker’s first call sets this option, and a later call with a different value is refused. If your page may call <code>readFile</code> first, pass the option there too.</p>
 
-    <h2 id="keyring">Change signing keys</h2>
-    <p>The public key file can be a list of keys instead of a single one. That lets you move to a new key without breaking pages that still hold data signed with the old one.</p>
-    <div class="code">
-      <div class="code-head"><strong>public.key</strong><span>keyring form</span></div>
-      <pre><code>{
-  "schema": "edgeproc.keyring/v1",
-  "keys": [
-    { "key_id": "34750f98bd59fcfc", "public_key": "8a88e3dd…6f5c" },
-    { "key_id": "6a3803d5f059902a", "public_key": "8139770e…b394" }
-  ],
-  "revoked": []
-}</code></pre>
-    </div>
-    <div class="code">
-      <div class="code-head"><strong>load and verify</strong><span>core helpers</span></div>
-      <pre><code>import { loadTrustRoot, verifyWithKeyring } from "@gainratio/browser";
-
-const keyring = await loadTrustRoot("/public.key", fetchBytes);
-await verifyWithKeyring(keyring, message, signatureBase64, keyId);</code></pre>
-    </div>
-    <ol class="plain">
-      <li>Publish a list with both keys.</li>
-      <li>Sign the next release with the new key and a higher sequence number.</li>
-      <li>Add the old key’s id to <code>revoked</code>.</li>
-    </ol>
-    <p>A key id is the first 16 hex characters of the SHA-256 of the key. <code>deriveKeyId</code> computes it. Older releases stay refused, even if someone signs them again with the new key.</p>
-
-    <h2 id="sql">Store and search text with SQL</h2>
-    <p>This opens a SQLite database in the browser, with full-text search. The data is kept between visits.</p>
-    <div class="code">
-      <div class="code-head"><strong>FTS5 quickstart</strong><span>@gainratio/browser/sql</span></div>
-      <pre><code>import { openSqlDatabase } from "@gainratio/browser/sql";
-
-const db = await openSqlDatabase({ name: "notes" });
-await db.exec("CREATE VIRTUAL TABLE IF NOT EXISTS notes USING fts5(body)");
-await db.executeMany("INSERT INTO notes(body) VALUES (?)", [["buy milk"], ["call mum"]]);
-const hits = await db.query("SELECT body FROM notes WHERE notes MATCH ? ORDER BY bm25(notes)", ["milk"]);
-await db.close();</code></pre>
-    </div>
-    <p>Only one tab can have the database open. A second tab retries for a moment, then gets an error. If lasting storage isn’t available, opening fails. Pass <code>fallback: "memory"</code> if your data is small and easy to rebuild.</p>
-
-    <h2 id="vector">Find similar items</h2>
-    <p>This example keeps its vectors in SQLite between visits. <code>embedding</code> and <code>query</code> are <code>Float32Array</code>s with 384 numbers each, from a model of your choice. The filters are exact matches, and an item must match all of them.</p>
-    <div class="code">
-      <div class="code-head"><strong>vector index</strong><span>@gainratio/browser/vector/sqlite</span></div>
-      <pre><code>import { createSqliteVectorIndex } from "@gainratio/browser/vector/sqlite";
-
-const index = await createSqliteVectorIndex({ name: "my-catalog", dimension: 384 });
-await index.insert([{ id: "sku-1", vector: embedding, metadata: { tenant: "a" } }]);
-const nearest = await index.search(query, 10, { tenant: "a" });
-const candidates = await index.searchByIds(query, candidateIds); // one exact batch score
-await index.deleteWhere({ tenant: "a" }); // needs a non-empty metadata filter
-await index.clear(); // returns the exact count; removes every local vector
-await index.dispose();</code></pre>
-    </div>
-    <p>Only one tab can have the index open. For small data, <code>FlatVectorIndex</code> has the same functions and keeps everything in memory. In Node, use <code>createNodeSqliteVectorIndex</code>, which is also in memory. See <a href="/docs/#vector">how large indexes are searched</a>.</p>
-
-    <h2 id="seal">Encrypt a backup with a passphrase</h2>
-    <p>The result is a standard age file. Your user can open it without your app: <code>age -d backup.age &gt; backup.sqlite</code>.</p>
-    <div class="code">
-      <div class="code-head"><strong>seal a backup</strong><span>run in a Worker</span></div>
-      <pre><code>import { checkNewPassphrase, openWithPassphrase, sealWithPassphrase } from "@gainratio/browser/seal";
-
-const check = checkNewPassphrase(passphrase, confirmation);
-if (!check.ok) throw new Error(check.reason); // "empty" | "too_short" | "mismatch"
-
-const sealed = await sealWithPassphrase(bytes, passphrase);
-if (!sealed.ok) throw new Error(sealed.reason);
-
-const opened = await openWithPassphrase(sealed.bytes, passphrase);
-if (!opened.ok) throw new Error(opened.reason);</code></pre>
-    </div>
-    <p>Run this in a worker. Turning the passphrase into a key is slow on purpose: at the default setting it uses 128 MiB of memory and blocks its thread for about half a second. Files that would cost much more to open are refused with <code>too_costly</code>, unless you pass <code>maxWorkFactor: 20</code>.</p>
-
-    <h2 id="tamper">Change a file and watch it fail</h2>
-    <p>After the five-step example works, change one byte of the published data. Then open the page in a new private window. Your normal window already has the checked copy, so it wouldn’t download that chunk again.</p>
-    <div class="code">
-      <div class="code-head"><strong>tamper.sh</strong><span>one byte</span></div>
-      <pre><code>node -e "
-const fs = require('fs'), dir = 'public/bundle/chunk/';
-const file = dir + fs.readdirSync(dir)[0];
-const bytes = fs.readFileSync(file);
-bytes[9] ^= 1;
-fs.writeFileSync(file, bytes);
-"</code></pre>
-    </div>
-    <p>The page refuses the data:</p>
-    <div class="code">
-      <div class="code-head"><strong>console</strong><span>refused</span></div>
-      <pre><code>refused (integrity): chunk 34fa454858ceada20cfa0cd5236eb70f90e1021ed3bd03a6c9d5332597b3cc12 failed content-address check</code></pre>
-    </div>
-    <p>Run the same command again to undo the change.</p>
-
     <h2 id="next">Next</h2>
     <ul class="plain">
-      <li><a href="/docs/">Documentation</a>: every option, error and limit</li>
+      <li><a href="/docs/">Documentation</a>: every option, error and limit, and code for <a href="/docs/#sql">SQL</a>, <a href="/docs/#vector">vector search</a> and <a href="/docs/#seal">passphrase files</a></li>
       <li><a href="/security/">Security</a>: what is checked and what isn’t protected</li>
       <li>On GitHub: <a href="https://github.com/gainratio/edgeproc-browser/tree/main/examples">more examples</a>, the <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/API.md">full API guide</a> and the <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/sql.md">SQL guide</a></li>
     </ul>

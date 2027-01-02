@@ -299,6 +299,10 @@ p:last-child {
   background: var(--paper-2);
 }
 
+.band p {
+  max-width: 790px;
+}
+
 .band.compact {
   padding: 42px 0;
 }
@@ -383,7 +387,7 @@ p:last-child {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 10px;
   align-items: stretch;
-  margin: 26px 0 8px;
+  margin: 26px 0 24px;
   padding: 0;
   list-style: none;
 }
@@ -434,7 +438,6 @@ p:last-child {
 }
 
 .step-block p {
-  max-width: 790px;
   color: var(--muted);
 }
 
@@ -519,6 +522,11 @@ pre code {
 code {
   font-family: var(--mono);
   font-size: 0.9em;
+}
+
+/* Keeps --an-option on one line with its value. */
+.opt {
+  white-space: nowrap;
 }
 
 p code,
@@ -623,6 +631,10 @@ tr:last-child td {
   border-bottom: 0;
 }
 
+.problems {
+  table-layout: fixed;
+}
+
 th {
   color: var(--muted);
   font-size: 12px;
@@ -668,7 +680,6 @@ ol.plain li + li {
 }
 
 .faq p {
-  max-width: 790px;
   color: var(--muted);
 }
 
@@ -739,6 +750,15 @@ ol.plain li + li {
 }
 
 @media (max-width: 860px) {
+  html {
+    scroll-padding-top: 24px;
+  }
+
+  /* It would cover a fifth of a phone's screen, and the heading a link points at. */
+  .site-header {
+    position: static;
+  }
+
   .grid-2,
   .grid-3,
   .next-grid {
@@ -760,10 +780,9 @@ ol.plain li + li {
     border-bottom: 1px solid var(--line);
   }
 
-  .docs-nav h2,
+  /* The page says the same just below. */
   .docs-nav-title {
-    width: 100%;
-    margin-bottom: 2px;
+    display: none;
   }
 
   .docs-nav a {
@@ -794,10 +813,6 @@ ol.plain li + li {
 }
 
 @media (max-width: 640px) {
-  html {
-    scroll-padding-top: 124px;
-  }
-
   body {
     font-size: 16px;
   }
@@ -881,17 +896,20 @@ ol.plain li + li {
     margin-bottom: 4px;
     font-weight: 600;
   }
+
+  .problems td:first-child {
+    font-weight: 400;
+  }
+
+  .problems td:last-child::before {
+    content: "What to do: ";
+    font-weight: 600;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-}
-
-@media (max-width: 360px) {
-  html {
-    scroll-padding-top: 152px;
   }
 }
 

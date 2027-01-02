@@ -82,23 +82,8 @@
     <p>The new version replaces the old one only after all of this has passed, in one database transaction.</p>
 
     <h2 id="boundaries">What is refused</h2>
-    <p>If a check fails, you get an error. You never get the failed data with a warning attached. You can still read the previous good version, except in <a href="/docs/#known-problems">a few known cases</a>.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">Problem</th><th scope="col">Error</th></tr></thead>
-        <tbody>
-          <tr><td>The signature is wrong</td><td><code>SignatureError</code></td></tr>
-          <tr><td>The signer is revoked or not in the list</td><td><code>KeyRevokedError</code> or <code>UnknownKeyError</code>. Other keys aren’t tried.</td></tr>
-          <tr><td>The public key file is malformed</td><td><code>KeyringError</code></td></tr>
-          <tr><td>The pointer from the network has expired</td><td><code>PointerExpiredError</code></td></tr>
-          <tr><td>A chunk or file doesn’t match its fingerprint</td><td><code>IntegrityError</code>. A bad stored copy is deleted.</td></tr>
-          <tr><td>A response is larger than allowed</td><td><code>ResponseTooLargeError</code></td></tr>
-          <tr><td>The sequence number went down, or the same number came with different content</td><td><code>RollbackError</code></td></tr>
-          <tr><td>The bundle has too many files or is too large</td><td><code>SyncCapError</code></td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>A failed check is never retried. If the server can’t be reached or answers with an error, the page can go on using the data it already has. If you use the worker, these errors arrive as an <code>EngineOperationError</code> with a <a href="/docs/#errors">short code</a>.</p>
+    <p>If a check fails, you get an error, and never the failed data with a warning attached. The docs list <a href="/docs/#errors">each problem and its error</a>. You can still read the previous good version, except in <a href="/docs/#known-problems">a few known cases</a>.</p>
+    <p>A failed check is never retried. If the server can’t be reached or answers with an error, the page can go on using the data it already has.</p>
 
     <h2 id="unprotected">What isn’t protected</h2>
     <div class="table-wrap">
@@ -114,19 +99,19 @@
           <tr><td>Data that must be secret</td><td>Signing isn’t encryption. Anyone who can download the bundle can read it. Passphrase files are a separate feature.</td></tr>
           <tr><td>Mistakes in how your app uses the data</td><td>You get checked bytes. Reading them, showing them and deciding who may see them is up to your app.</td></tr>
           <tr><td>A device or browser under someone else’s control</td><td>They can change this code too.</td></tr>
-          <tr><td>A wrong clock</td><td>Expiry uses the device’s clock, unless you pass your own <code>now()</code>. A slow clock accepts data for longer, and a fast one refuses it early.</td></tr>
+          <tr><td>A wrong clock</td><td>Expiry uses the device’s clock. A slow clock accepts data for longer, and a fast one refuses it early.</td></tr>
         </tbody>
       </table>
     </div>
 
     <h2 id="integration">What you must do</h2>
     <ul class="checks">
-      <li>Serve the public key file over HTTPS from a place you control, apart from the bundle.</li>
+      <li>Serve the public key file over HTTPS from your own site, together with your page. If the data is on another server, don’t put the key there. Whoever can change the key file can sign their own data.</li>
       <li>Keep the private key on the machine that publishes. Never put it in the browser or on the web server.</li>
       <li>If you sign a bundle name and channel, pass <code>expectedBundleId</code> and <code>expectedChannel</code> so that a different bundle is refused.</li>
       <li>Don’t put secrets in file names or URLs.</li>
       <li>Don’t show error messages as HTML. They can contain URLs and names chosen by the publisher.</li>
-      <li>If your app must never show expired data, treat <code>expired: true</code> in the result as a failure.</li>
+      <li>If your app must never show expired data, only show data after a <code>sync()</code> that succeeded without <code>expired: true</code>. <code>readFile()</code> doesn’t look at the date.</li>
       <li>If your app must not run without lasting storage, pass <code>cacheFallback: "none"</code>.</li>
       <li>Use the worker’s report of its network requests as information. It doesn’t block anything, and other code on your site could send fake reports.</li>
     </ul>
@@ -135,11 +120,11 @@
     <p>The public key file holds either one raw 32-byte Ed25519 key or a JSON list of keys (<code>edgeproc.keyring/v1</code>). The list is refused if it has unknown fields, duplicate ids, bad hex, an id that doesn’t match its key, or no key left that isn’t revoked.</p>
 
     <h3>Replacing a key</h3>
-    <p>Publish a list with both keys. Then sign new releases with the new key, its <code>key_id</code> and a higher sequence number. Data signed with the old key still works until you revoke that key.</p>
+    <p>Publish a list with both keys. Then sign new releases with the new key and a higher sequence number. Data signed with the old key still works until you revoke that key. The examples show <a href="/examples/#keyring">each command</a>.</p>
     <p>Changing the signer or the expiry date of a release also needs a new sequence number, because any signed difference under the same number is refused.</p>
 
     <h3>Revoking a key</h3>
-    <p>Add its id to <code>revoked</code>. Every signature by that key then fails, including on data already stored in the browser, which is no longer used offline.</p>
+    <p>Add its id to <code>revoked</code>. Once a browser has the new key file, it refuses every signature by that key, including on data it has already stored. While it can’t download the key file, it goes on using the old one. Somebody with the revoked key can then still give it a new release.</p>
 
     <h3>Older releases stay refused</h3>
     <p>Changing keys never resets the highest sequence number the browser has accepted. An old release signed again with a new key is still refused.</p>
@@ -155,7 +140,7 @@
     <ul class="plain">
       <li>Each chunk is hashed again when it is read. If it doesn’t match, you get an <code>IntegrityError</code>, the bad copy is deleted, and the next sync downloads it again.</li>
       <li>The database refuses any update that would lower the sequence number.</li>
-      <li>If lasting storage isn’t available, everything is held in memory. The record of the highest sequence number is then lost when the worker closes. The result says <code>cacheBackend: "sqlite-memory"</code>.</li>
+      <li>If the browser doesn’t allow lasting storage, as in some private windows, everything is held in memory. The record of the highest sequence number is then lost when the worker closes. The result says <code>cacheBackend: "sqlite-memory"</code>.</li>
       <li>Caches made by version 0.2.x are checked while they are moved to the new format. Their sequence number is kept.</li>
       <li>Older releases aren’t removed. They stay on the device until your app calls <code>clear()</code>.</li>
       <li>Cache names aren’t secret.</li>

@@ -210,6 +210,11 @@ function checkStructure(file, html) {
   );
   if (!skip || skip.attrs.href !== "#main") fail(`${file}: missing skip link to #main`);
 
+  const samples = [...html.matchAll(/<pre\b[\s\S]*?<\/pre>/g)].join("");
+  if (/ --\w/.test(samples)) {
+    fail(`${file}: put each command option in <span class="opt">, or a phone cuts it after the dashes`);
+  }
+
   return { tags, ids };
 }
 

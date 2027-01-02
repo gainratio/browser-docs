@@ -14,7 +14,7 @@
 
 - [Home](https://browser.gainratio.com/): what it is for, a five-step example with Vite, what it does not do, and common questions.
 - [Documentation](https://browser.gainratio.com/docs/): installing, publishing data with `edgeproc`, `EngineClient` and the worker, `syncIndex`, changing keys, SQL, vector search, passphrase files, errors, browser support and limits.
-- [Examples](https://browser.gainratio.com/examples/): code to copy for Vite, Node, key changes, SQL, vector search, encrypted backups, and a test with a changed file.
+- [Examples](https://browser.gainratio.com/examples/): a changed file that is refused, the same check in Node, publishing a new version, changing keys, and finding out where the data is kept.
 - [Security](https://browser.gainratio.com/security/): what is checked and refused, what is not protected, keys and expiry, supported versions, and how to report a problem in private.
 
 ## Limits
@@ -22,5 +22,5 @@
 - It does not sign or publish data. EdgeProc does.
 - A browser that has no earlier copy cannot tell that a signed release is old. An expiry date, signed into the release, limits this.
 - The data is signed, not encrypted.
-- It is tested in Chromium, with a shorter test in Firefox. Safari is not tested.
+- It is tested in Chromium, with fewer tests in Firefox and WebKit. Safari itself is not tested.
 - Version 0.4.7 has known problems, for example when the disk is full or when several tabs are open. They are listed, with what to do about each one, at https://browser.gainratio.com/docs/#known-problems.
