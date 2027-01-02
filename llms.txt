@@ -1,18 +1,26 @@
-# @gainratio/browser (EdgeProc Browser) — Signed Data Checked in the Browser
+# @gainratio/browser
 
-> TypeScript browser engine (`@gainratio/browser` v0.4.7 on npm) for syncing Ed25519-signed, SHA-256 content-addressed data bundles inside a Web Worker with anti-rollback sequence enforcement and SQLite-on-OPFS caching.
+> A TypeScript library that lets a web page check that the data it downloads really came from you, then keeps it for offline use. You sign the data when you publish it. A Web Worker checks the Ed25519 signature and the SHA-256 of every part before your app gets the data, and refuses a version older than the one it has. The current version is 0.4.7 on npm. Free, MIT license.
 
-- Live Documentation: https://browser.gainratio.com/
-- Open Source Hub Overview: https://open-source.gainratio.com/edgeproc-browser/
-- Portfolio Hub: https://open-source.gainratio.com/
-- Source Repository: https://github.com/gainratio/edgeproc-browser
-- npm Package: https://www.npmjs.com/package/@gainratio/browser
-- Upstream Python Publisher (`edge-proc`): https://github.com/gainratio/edge-proc
+- Site: https://browser.gainratio.com/
+- Source code: https://github.com/gainratio/edgeproc-browser
+- npm package: https://www.npmjs.com/package/@gainratio/browser
+- EdgeProc, the Python library that signs the data (`edge-proc` on PyPI): https://github.com/gainratio/edge-proc
+- Project page: https://open-source.gainratio.com/edgeproc-browser/
+- All GainRatio open source: https://open-source.gainratio.com/
 - Sitemap: https://browser.gainratio.com/sitemap.xml
 
-## Documentation Pages
+## Pages
 
-- [Overview & Quickstart](https://browser.gainratio.com/): Why checksums are not signatures, Web Worker verification flow, copyable Node and Vite quickstarts, storage boundaries, and browser compatibility.
-- [API & Concepts Reference](https://browser.gainratio.com/docs/): Install `@gainratio/browser`, bundle publishing via `edgeproc`, `EngineClient` + `@gainratio/browser/worker`, `syncIndex`, keyring rotation, SQLite/OPFS storage, vector subpaths, `/seal` passphrase encryption, and typed error codes.
-- [Runnable Examples](https://browser.gainratio.com/examples/): Copyable Vite + Worker setup, Node verification, cache inspection, keyring rotation, SQL queries, vector retrieval, sealed exports, and tamper/rollback refusal examples.
-- [Security & Threat Model](https://browser.gainratio.com/security/): Trust-root custody, anti-rollback sequence guarantees, expiry handling, OIDC npm provenance, supported versions (`0.4.7`), and private vulnerability reporting.
+- [Home](https://browser.gainratio.com/): what it is for, a five-step example with Vite, what it does not do, and common questions.
+- [Documentation](https://browser.gainratio.com/docs/): installing, publishing data with `edgeproc`, `EngineClient` and the worker, `syncIndex`, changing keys, SQL, vector search, passphrase files, errors, browser support and limits.
+- [Examples](https://browser.gainratio.com/examples/): a changed file that is refused, the same check in Node, publishing a new version, changing keys, and finding out where the data is kept.
+- [Security](https://browser.gainratio.com/security/): what is checked and refused, what is not protected, keys and expiry, supported versions, and how to report a problem in private.
+
+## Limits
+
+- It does not sign or publish data. EdgeProc does.
+- A browser that has no earlier copy cannot tell that a signed release is old. An expiry date, signed into the release, limits this.
+- The data is signed, not encrypted.
+- It is tested in Chromium, with fewer tests in Firefox and WebKit. Safari itself is not tested.
+- Version 0.4.7 has known problems, for example when the disk is full or when several tabs are open. They are listed, with what to do about each one, at https://browser.gainratio.com/docs/#known-problems.

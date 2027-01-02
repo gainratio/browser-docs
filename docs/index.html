@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EdgeProc Browser documentation — install and use @gainratio/browser</title>
-<meta name="description" content="Install @gainratio/browser, sync a signed bundle in a Worker, verify with Ed25519, read files offline, and use the documented SQL, vector, and seal APIs.">
+<title>@gainratio/browser docs: install it and check signed data</title>
+<meta name="description" content="How to install @gainratio/browser, publish signed data, check it in the browser and read it offline. Covers options, errors, SQL, vectors and limits.">
 <link rel="canonical" href="https://browser.gainratio.com/docs/">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#0f5f56">
 <meta property="og:type" content="article">
-<meta property="og:title" content="EdgeProc Browser documentation — install and use @gainratio/browser">
-<meta property="og:description" content="Install, sync, verify, and read signed data in the browser. API, concepts, errors, browser support, and limits.">
+<meta property="og:title" content="@gainratio/browser docs: install it and check signed data">
+<meta property="og:description" content="How to install @gainratio/browser, publish signed data, check it in the browser and read it offline. Covers options, errors, SQL, vectors and limits.">
 <meta property="og:url" content="https://browser.gainratio.com/docs/">
 <meta property="og:image" content="https://browser.gainratio.com/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://browser.gainratio.com/assets/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico" sizes="64x64">
-<link rel="stylesheet" href="/assets/site.css?v=20261107">
+<link rel="stylesheet" href="/assets/site.css?v=20270101">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "EdgeProc Browser documentation",
-  "description": "Install @gainratio/browser, sync a signed bundle, verify signatures and content addresses, and read checked files offline.",
+  "headline": "@gainratio/browser documentation",
+  "description": "How to install @gainratio/browser, publish signed data, check it in the browser and read the files offline.",
   "url": "https://browser.gainratio.com/docs/",
   "author": { "@type": "Organization", "name": "GainRatio" },
   "isPartOf": {
@@ -39,7 +39,7 @@
 
 <header class="site-header">
   <div class="wrap nav">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true">B</span> EdgeProc Browser</a>
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">B</span> @gainratio/browser</a>
     <nav class="nav-links" aria-label="Primary">
       <a href="/docs/" aria-current="page">Docs</a>
       <a href="/examples/">Examples</a>
@@ -54,188 +54,177 @@
   <aside class="docs-nav" aria-label="Documentation">
     <p class="docs-nav-title">Documentation</p>
     <a href="#install">Install</a>
-    <a href="#concepts">Concepts</a>
-    <a href="#api">API</a>
-    <a href="#worker">Worker sync</a>
-    <a href="#core">Verify core</a>
-    <a href="#keyring">Keyrings</a>
+    <a href="#concepts">Words used here</a>
+    <a href="#api">What you can import</a>
+    <a href="#worker">Sync in a worker</a>
+    <a href="#core">Check without a worker</a>
+    <a href="#keyring">Changing keys</a>
     <a href="#sql">SQL</a>
-    <a href="#vector">Vectors</a>
-    <a href="#seal">Seal</a>
+    <a href="#vector">Vector search</a>
+    <a href="#seal">Passphrase files</a>
     <a href="#errors">Errors</a>
-    <a href="#browsers">Browsers</a>
+    <a href="#browsers">Browser support</a>
+    <a href="#known-problems">Known problems</a>
     <a href="#limits">Limits</a>
     <a href="#next">Next</a>
   </aside>
 
   <div class="docs-body">
     <p class="eyebrow">Documentation</p>
-    <h1>Install, sync, verify, read.</h1>
-    <p class="lede">This page covers the documented browser path: install <code>@gainratio/browser</code>, sync a signed bundle in a Worker, verify it, and read the checked bytes. It also covers the documented verification core, keyrings, SQL, vectors, seal, errors, browser support, and limits.</p>
+    <h1>Using @gainratio/browser</h1>
+    <p class="lede">How to install the library, publish signed data, and have your page check it before use. If you haven’t seen it work yet, start with the <a href="/#quickstart">five-step example</a>.</p>
 
     <h2 id="install">Install</h2>
-    <p>The package is <code>@gainratio/browser</code>, currently version 0.4.7. It is MIT licensed and published with npm provenance from CI. The old name <code>@edgeproc/browser</code> is deprecated.</p>
     <pre><code>npm install @gainratio/browser</code></pre>
-    <p>pnpm and Bun work too. To pin an exact commit instead of a release, <code>pnpm add github:gainratio/edgeproc-browser#&lt;commit-sha&gt;</code> is documented by the project.</p>
+    <p>The current version is 0.4.7. pnpm and Bun work too. The old package name, <code>@edgeproc/browser</code>, gets no more updates. To install an exact commit instead of a release, use <code>npm install github:gainratio/edgeproc-browser#&lt;commit-sha&gt;</code>.</p>
 
     <h3>What you need</h3>
     <ul class="plain">
-      <li><strong>For the page:</strong> a bundler. The documented setup uses Vite. The root <code>EngineClient</code> export contains no Worker URL; your own Worker file imports <code>@gainratio/browser/worker</code> so the bundler owns the URL.</li>
-      <li><strong>For publishing:</strong> Node 22.13 or newer, and <a href="https://docs.astral.sh/uv/">uv</a> to run the Python <code>edge-proc</code> CLI. The package checks bundles; it does not make them.</li>
-      <li><strong>For persistence:</strong> a browser with OPFS. If OPFS is refused, the Worker uses an in-memory SQLite database for its life and re-downloads next session.</li>
+      <li><strong>To build your page:</strong> Node 22.13 or newer, and a bundler. The examples use Vite.</li>
+      <li><strong>To sign and publish data:</strong> <a href="https://docs.astral.sh/uv/">uv</a>, which runs <a href="https://github.com/gainratio/edge-proc">EdgeProc</a>, the Python library that signs the data.</li>
+      <li><strong>To keep data between visits:</strong> a browser with OPFS, the private file storage that current browsers give each site. Some don’t allow it in a private window. The data is then held in memory, and downloaded again next time.</li>
     </ul>
 
-    <h3>Publish the bundle</h3>
-    <p>Install the Python CLI with the <code>bundles</code> extra. <code>--sequence</code> is required: the browser refuses a pointer without a non-negative sequence and uses it to refuse rollbacks. Keep <code>private.key</code> secret and off the web server; serve <code>public.key</code> from your own origin over HTTPS.</p>
-    <pre><code>uvx --from 'edge-proc[bundles]' edgeproc keygen --out keys
-uvx --from 'edge-proc[bundles]' edgeproc publish --src data --origin-dir public/bundle \
-  --key keys/private.key --bundle-id prices --version v1 --sequence 1</code></pre>
-    <p>The folder is ordinary static files: a signed pointer at <code>latest</code>, manifests under <code>manifest/</code>, and zstd-compressed chunks under <code>chunk/</code>. Any static web server or CDN can serve it.</p>
+    <h3>Publish your data</h3>
+    <pre><code>uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc keygen <span class="opt">--out keys</span>
+uvx <span class="opt">--from 'edge-proc[bundles]'</span> edgeproc publish \
+  <span class="opt">--src data</span> <span class="opt">--origin-dir public/bundle</span> \
+  <span class="opt">--key keys/private.key</span> <span class="opt">--version v1</span> \
+  <span class="opt">--bundle-id prices</span> <span class="opt">--sequence 1</span></code></pre>
+    <p>The first command makes your private and public key. The second signs everything in the <code>data</code> folder and writes plain static files that any web server or CDN can host. Keep <code>private.key</code> off the web server. Serve <code>public.key</code> from your own site over HTTPS, even if the data is on a CDN.</p>
+    <p>Always pass <code class="opt">--sequence</code>, and use a higher number each time you publish. That is the number browsers compare, and they refuse data without one. <code class="opt">--version</code> is a name for you to recognise. The examples show <a href="/examples/#new-version">how to publish version 2</a>.</p>
 
-    <h3>Add the Worker</h3>
-    <p>Create your own Worker entry. With Vite:</p>
+    <h3>Add the worker</h3>
+    <p>The downloading and checking run in a Web Worker, which is a background thread, so your page stays responsive. Create this file so that your bundler can build it:</p>
     <div class="code">
-      <div class="code-head"><strong>src/edgeproc.worker.ts</strong><span>Worker entry</span></div>
+      <div class="code-head"><strong>src/edgeproc.worker.ts</strong><span>runs in the background</span></div>
       <pre><code>import "@gainratio/browser/worker";</code></pre>
     </div>
-    <p>Without a bundler, use the separate spawn helper from <code>@gainratio/browser/spawn</code>:</p>
-    <pre><code>import { spawnEngineClient } from "@gainratio/browser/spawn";
+    <p>If you don’t want a file of your own, <code>spawnEngineClient()</code> from <code>@gainratio/browser/spawn</code> starts the one in the package. That still needs a bundler: plain files without one don’t work.</p>
 
-const client = spawnEngineClient({ idleTimeoutMs: 60_000 });</code></pre>
-    <p>The unbundled path exists because the root <code>EngineClient</code> export contains no Worker URL, so Vite does not emit a second, unused Worker next to yours. The project's Vite consumer test proves exactly one engine Worker is emitted.</p>
-
-    <h2 id="concepts">Concepts</h2>
-    <p>A published bundle is a content-addressed set of files plus one signature. The browser's job is to authenticate the signature, then prove every byte by hash before your app can read it.</p>
+    <h2 id="concepts">Words used on this page</h2>
+    <p>Publishing creates a folder with this layout:</p>
     <pre><code>origin/
-  latest                 signed pointer: manifest hash, version, sequence, signature
-  manifest/&lt;sha256&gt;      the file list, addressed by its own hash
-  chunk/&lt;sha256&gt;         zstd-compressed pieces, addressed by the hash of their contents</code></pre>
+  latest             the signed pointer
+  manifest/&lt;sha256&gt;  the list of files
+  chunk/&lt;sha256&gt;     pieces of the files</code></pre>
+    <p>It also holds two folders called <code>chunks/</code> and <code>manifests/</code>. The Python tool keeps them for itself, and browsers never ask for them.</p>
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Term</th><th scope="col">What it means</th></tr></thead>
+        <thead><tr><th scope="col">Word</th><th scope="col">What it means</th></tr></thead>
         <tbody>
-          <tr><td>Pointer</td><td>The small signed file at <code>latest</code>. It names the manifest hash, version, sequence, and optional signed identity, key id, and expiry.</td></tr>
-          <tr><td>Manifest</td><td>The signed release's file list. It is fetched by its SHA-256 and lists each file's path, size, file hash, and chunk references.</td></tr>
-          <tr><td>Chunk</td><td>A zstd-compressed piece named by the SHA-256 of its plaintext. The Worker verifies its size and hash after a bounded decompression.</td></tr>
-          <tr><td>Sequence</td><td>A monotonic counter on the pointer. A lower sequence is a rollback; the same sequence with a different signed pointer is a fork. Both are refused.</td></tr>
-          <tr><td>Trust root</td><td>The public-key URL. It serves either exactly 32 bytes (a raw Ed25519 public key) or a strict <code>edgeproc.keyring/v1</code> JSON keyring.</td></tr>
-          <tr><td>Cache</td><td>One SQLite database named <code>${cacheNamespace}-chunks</code>, on OPFS when available, otherwise in memory. It holds chunks, manifests, the active pointer, and the rollback floor.</td></tr>
-          <tr><td>Promotion</td><td>The single transaction that makes a checked release active. It refuses unless every chunk the release needs is present and the floor does not go backwards.</td></tr>
+          <tr><td>Signature, key pair</td><td>You sign with a private key, which only you have. That makes a signature, a code that fits only that exact file. Anyone can check it with the matching public key, but can’t make a new one. The two keys are a key pair (Ed25519).</td></tr>
+          <tr><td>Fingerprint</td><td>A short code worked out from the contents of a file (SHA-256). If one byte changes, the fingerprint does too.</td></tr>
+          <tr><td>Bundle</td><td>One published version of your data, with its list of files and their pieces.</td></tr>
+          <tr><td>Pointer</td><td>The small signed file called <code>latest</code>. It names the file list, the version and the sequence number. It can also hold the bundle’s name, a key id and an expiry date.</td></tr>
+          <tr><td>Manifest</td><td>The list of files in the bundle, with the size and fingerprint of each one and of its chunks. Its name is its own fingerprint.</td></tr>
+          <tr><td>Chunk</td><td>A compressed piece of a file (zstd). Its name is the fingerprint of its contents, so a changed chunk no longer matches its name.</td></tr>
+          <tr><td>Sequence</td><td>A number that goes up with each release. A lower number is refused as a rollback. So is different content with the same number. If your version names are plain numbers, such as <code>v2</code> or <code>1.4.0</code>, they can’t go down either.</td></tr>
+          <tr><td>Trust root</td><td>The public key file your page uses for checking. It holds either one key or <a href="#keyring">a list of keys</a>.</td></tr>
+          <tr><td>Saved copy</td><td>The checked data that stays in the browser. The code calls it the cache. It’s one SQLite database named <code>${cacheNamespace}-chunks</code>. It also remembers the highest sequence number accepted so far.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <p>The Worker fetches the trust root with no HTTP-cache reuse, capped at 64 KiB. It verifies the pointer's Ed25519 signature over canonical JSON bytes, refuses a lower or forked sequence, fetches the manifest and checks it against the hash the pointer named, then fetches only missing chunks. Only when everything passes does the new version replace the old one. Any failure throws a typed error, and the previous good version stays.</p>
+    <p>The security page lists <a href="/security/#checked">what a sync checks</a>, in order.</p>
+    <p>If a check fails, you get an error and never the bad data. <code>readFile()</code> then still returns the last good version, apart from a few <a href="#known-problems">known problems</a>.</p>
 
-    <div class="note"><strong>What about a bundle that contains SQLite?</strong> If the bundle includes a <code>.sqlite</code> database (for example a product catalog or reference dataset), the Worker can open that verified file in OPFS with full-text search, JSON1, and vector search. The documented <code>/sql</code>, <code>/sqlite</code>, <code>/vector</code>, and <code>/vector/sqlite</code> paths are separate APIs over the same pinned SQLite build; they are not required for bundle verification.</div>
-
-    <h2 id="api">API</h2>
-    <p>There are no environment variables or config files. Everything is an argument. The root entry gives you the Worker client, the checking core, errors, keyring helpers, and the network-monitor channel.</p>
+    <h2 id="api">What you can import</h2>
+    <p>There are no environment variables or config files. You pass every setting as an argument.</p>
 
     <div class="table-wrap">
       <table>
         <thead><tr><th scope="col">Import</th><th scope="col">What it gives you</th></tr></thead>
         <tbody>
-          <tr><td><code>@gainratio/browser</code></td><td><code>EngineClient</code>, <code>syncIndex</code>, <code>MemoryCacheStore</code>, <code>materializeFile</code>, <code>verifyEd25519</code>, keyring helpers, error classes, and the network monitor channel.</td></tr>
-          <tr><td><code>@gainratio/browser/worker</code></td><td>The Worker entry. Import it from your own worker file.</td></tr>
-          <tr><td><code>@gainratio/browser/spawn</code></td><td><code>spawnEngineClient()</code> for unbundled browser ESM.</td></tr>
-          <tr><td><code>@gainratio/browser/vector</code></td><td><code>FlatVectorIndex</code> and <code>PackedVectorIndex</code>, exact in-memory similarity search.</td></tr>
-          <tr><td><code>@gainratio/browser/vector/sqlite</code></td><td><code>createSqliteVectorIndex</code>, a vector index kept in SQLite in OPFS.</td></tr>
-          <tr><td><code>@gainratio/browser/vector/sqlite/node</code></td><td><code>createNodeSqliteVectorIndex</code>, the same SQLite runtime in Node, in memory.</td></tr>
-          <tr><td><code>@gainratio/browser/sqlite</code></td><td><code>createSqliteStateStore</code>, app state in one real SQLite file.</td></tr>
-          <tr><td><code>@gainratio/browser/sql</code></td><td><code>openSqlDatabase</code>, your own SQL with FTS5, JSON1, and vectors in one database.</td></tr>
-          <tr><td><code>@gainratio/browser/sql/node</code></td><td><code>openNodeSqlDatabase</code> for the same SQLite runtime in Node tests.</td></tr>
-          <tr><td><code>@gainratio/browser/seal</code></td><td>Passphrase-encrypted files in the standard age format.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser</code></td><td>The main client (<code>EngineClient</code>), the same checks without a worker (<code>syncIndex</code>, <code>MemoryCacheStore</code>, <code>materializeFile</code>, <code>verifyEd25519</code>), key helpers, error classes, and the worker’s report of its network requests.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>worker</code></td><td>The worker. Import it from your own worker file.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>spawn</code></td><td><code>spawnEngineClient()</code>, which starts the worker file in the package. It still needs a bundler.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>sql</code></td><td><code>openSqlDatabase</code>: your own SQL database in the browser, with text search, JSON and vectors.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>sql/<wbr>node</code></td><td><code>openNodeSqlDatabase</code>: the same database for Node tests.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>sqlite</code></td><td><code>createSqliteStateStore</code>: saves your app’s state in one SQLite file, without writing SQL.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>vector</code></td><td><code>FlatVectorIndex</code> and <code>PackedVectorIndex</code>: similarity search in memory.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>vector/<wbr>sqlite</code></td><td><code>createSqliteVectorIndex</code>: similarity search that is kept between visits.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>vector/<wbr>sqlite/<wbr>node</code></td><td><code>createNodeSqliteVectorIndex</code>: the same search in Node, in memory.</td></tr>
+          <tr><td><code>@gainratio/<wbr>browser/<wbr>seal</code></td><td>Files encrypted with a passphrase, in the standard age format.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h3 id="worker">Sync in a Worker</h3>
-    <p>The main-thread client sends typed requests to the Worker. Every result says where the checked chunks live.</p>
+    <h3 id="worker">Sync in a worker</h3>
     <div class="code">
-      <div class="code-head"><strong>main thread</strong><span>Vite setup</span></div>
+      <div class="code-head"><strong>src/main.ts</strong><span>runs in the page</span></div>
       <pre><code>import { EngineClient } from "@gainratio/browser";
 import EdgeProcWorker from "./edgeproc.worker?worker";
 
 const client = new EngineClient(new EdgeProcWorker(), { idleTimeoutMs: 60_000 });
-const result = await client.sync(bundleBaseUrl, pubkeyUrl, {
-  expectedBundleId: "my-bundle",
-  expectedChannel: "stable",
-  wantedPaths: ["catalog_meta.json", "images/"],
+const result = await client.sync("/bundle", "/public.key", {
+  wantedPaths: ["prices.json"],
   onProgress: ({ phase }) =&gt; console.log(phase),
 });
 
-const bytes = await client.readFile("catalog_meta.json"); // checked, or it throws
-await client.clear(); // same cross-tab lock as sync and read</code></pre>
+const bytes = await client.readFile("prices.json"); // checked, or it throws
+console.log(result.version, new TextDecoder().decode(bytes));</code></pre>
     </div>
 
-    <p><code>sync()</code> takes the bundle base URL, the public-key URL, and options. <code>readFile(path, { cacheFallback? })</code> materializes a file from the active manifest. <code>clear(options?)</code> resets the cache namespace under the same lock as sync and read.</p>
+    <p>Your <code>index.html</code> loads this file with <code>&lt;script type="module" src="/src/main.ts"&gt;&lt;/script&gt;</code>.</p>
+    <p><code>sync()</code> takes the address of the bundle, the address of the public key file, and options. <code>readFile()</code> returns a checked file from the saved copy. To delete everything in it, call <code>client.clear()</code>. To stop the worker, call <code>client.dispose()</code>.</p>
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead>
+        <thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead>
         <tbody>
-          <tr><td><code>expectedBundleId</code>, <code>expectedChannel</code></td><td>Identity pins. They only work if the publisher signed them into the pointer (<code>edgeproc publish --bind-identity --channel stable</code>). <code>undefined</code> skips a pin; <code>null</code> requires the field to be absent.</td></tr>
-          <tr><td><code>wantedPaths</code></td><td><code>undefined</code> syncs every signed file. <code>[]</code> checks and promotes only the pointer and manifest, so an app can inspect the catalog first and fetch a chosen directory later. Paths or <code>dir/</code> prefixes select a subset.</td></tr>
-          <tr><td><code>cacheNamespace</code></td><td>Names the cache: its SQLite database (<code>${cacheNamespace}-chunks</code>) and its cross-tab lock.</td></tr>
-          <tr><td><code>cacheFallback</code></td><td><code>"memory"</code> (default) caches in RAM and re-downloads next session when OPFS is refused. <code>"none"</code> downloads nothing and rejects with <code>EngineStorageUnavailableError</code>. The Worker's first call fixes this value.</td></tr>
-          <tr><td><code>indexedDbLayout</code></td><td>Only for a 0.2.x cache that kept its IndexedDB floor and chunks. Read once to migrate into SQLite, then deleted.</td></tr>
-          <tr><td><code>onProgress</code></td><td>Called per phase (<code>pointer</code>, <code>manifest</code>, <code>chunks</code>, <code>verify</code>, <code>promoted</code>), per network read during <code>chunks</code> (at most four times a second), per checked chunk, per verified file, and on a retried chunk.</td></tr>
-          <tr><td><code>idleTimeoutMs</code></td><td>On <code>new EngineClient(worker, options)</code>. How long a Worker may go without any progress before <code>WorkerTimeoutError</code>; default 60 s. Every progress event re-arms the clock.</td></tr>
+          <tr><td><code>expectedBundleId</code>, <code>expectedChannel</code></td><td>Refuse a bundle with a different name or channel. You must have signed them in when publishing (<code>edgeproc publish <span class="opt">--bind-identity</span> <span class="opt">--channel stable</span></code>). <code>undefined</code> skips the check. <code>null</code> requires the field to be missing.</td></tr>
+          <tr><td><code>wantedPaths</code></td><td>Leave it out to download every file. Give paths, or a folder such as <code>images/</code>, to download only those. Use <code>[]</code> to check the pointer and manifest and download nothing else yet.</td></tr>
+          <tr><td><code>cacheNamespace</code></td><td>A name for the saved copy. If one address serves more than one bundle, give each its own name, or they’ll share a copy. Use one worker and one client for each name.</td></tr>
+          <tr><td><code>cacheFallback</code></td><td>What to do when the browser doesn’t allow OPFS, for example in a private window. <code>"memory"</code>, the default, holds the data in memory and downloads it again next time. <code>"none"</code> downloads nothing and gives an error. The worker’s first call sets this, and a later call with a different value is refused.</td></tr>
+          <tr><td><code>indexedDbLayout</code></td><td>Only for caches made by version 0.2.x. They are read once, moved into SQLite and deleted.</td></tr>
+          <tr><td><code>onProgress</code></td><td>Called at each phase (<code>pointer</code>, <code>manifest</code>, <code>chunks</code>, <code>verify</code>, <code>promoted</code>), for each checked chunk and file, and when a chunk is retried. While chunks download, it also reports bytes, at most four times a second. <code>promoted</code> comes last, and only if you now have the server’s current version.</td></tr>
+          <tr><td><code>idleTimeoutMs</code></td><td>Set on <code>new EngineClient(worker, options)</code>. How long the worker may make no progress at all before you get a <code>WorkerTimeoutError</code>. The default is 60 seconds.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <p>A sync result carries <code>version</code>, <code>manifestHash</code>, <code>chunksFetched</code>, <code>chunksReused</code>, and <code>bytesFetched</code>. It adds <code>cacheBackend</code> (<code>"sqlite-opfs"</code> or <code>"sqlite-memory"</code>) and <code>cacheStorage</code>, the typed status. The status is <code>{ persistence: "opfs", pool, file }</code> or <code>{ persistence: "memory", reason, detail }</code>, where the reason is <code>"opfs-unavailable"</code> or <code>"pool-in-use"</code>.</p>
+    <p>The result tells you what happened:</p>
+    <ul class="plain">
+      <li><code>version</code>, <code>manifestHash</code>, <code>chunksFetched</code>, <code>chunksReused</code> and <code>bytesFetched</code>.</li>
+      <li><code>cacheBackend</code>: <code>"sqlite-opfs"</code> if the data will survive a reload, or <code>"sqlite-memory"</code> if it won’t.</li>
+      <li><code>cacheStorage</code>: <code>{ persistence: "opfs", pool, file }</code>, or <code>{ persistence: "memory", reason, detail }</code>. The reason is <code>"opfs-unavailable"</code>.</li>
+    </ul>
 
+    <p>If your app must not run without lasting storage, pass <code>cacheFallback: "none"</code> to <code>sync()</code>. If your page may call <code>readFile()</code> first, pass it there too. You then get an <code>EngineStorageUnavailableError</code>, with the code <code>storage</code>. Its <code>reason</code> is <code>"opfs-unavailable"</code>, or <code>"pool-in-use"</code> if <a href="#browsers">something else has the storage open</a>. Here’s <a href="/examples/#cache">an example</a>.</p>
+
+    <h3 id="core">Check without a worker, and in Node</h3>
+    <p><code>syncIndex</code> runs the same checks without a worker. You supply the function that fetches bytes, so it also works in Node tests and build scripts.</p>
     <div class="code">
-      <div class="code-head"><strong>refusing the memory fallback</strong><span>fail closed</span></div>
-      <pre><code>import { EngineStorageUnavailableError } from "@gainratio/browser";
-
-try {
-  await client.sync("/bundle", "/public.key", { cacheFallback: "none" });
-} catch (error) {
-  if (error instanceof EngineStorageUnavailableError) {
-    showStorageBlocked(error.reason); // nothing was downloaded into RAM
-  } else throw error;
-}</code></pre>
-    </div>
-
-    <p><code>cacheFallback: "none"</code> rejects at once with <code>EngineStorageUnavailableError</code>, which is an <code>EngineOperationError</code> with <code>code: "storage"</code>. Its <code>reason</code> is <code>"opfs-unavailable"</code> or <code>"pool-in-use"</code>. If <code>readFile</code> can be the first call (a reload that reads before it syncs), pass the same <code>cacheFallback</code> there.</p>
-
-    <h3 id="core">Verify without a Worker, and in Node</h3>
-    <p><code>syncIndex</code> is the same checking logic without the Worker. You inject the transport, so it also runs in Node for tests and build scripts. Pass either <code>verify</code> (a single-key function) or <code>keyring</code>, not both. <code>now</code> injects the expiry clock in Unix seconds.</p>
-    <div class="code">
-      <div class="code-head"><strong>syncIndex</strong><span>checking core</span></div>
-      <pre><code>import { MemoryCacheStore, materializeFile, syncIndex, verifyEd25519 } from "@gainratio/browser";
+      <div class="code-head"><strong>check.mjs</strong><span>runs in Node</span></div>
+      <pre><code>import { readFile } from "node:fs/promises";
+import { MemoryCacheStore, materializeFile, syncIndex, verifyEd25519 } from "@gainratio/browser";
 
 const key = new Uint8Array(await readFile("public/public.key"));
 const verify = (message, signature) =&gt; verifyEd25519(key, message, signature);
+// Stands in for a web server: "/bundle/latest" is read from public/bundle/latest.
+const fetchBytes = async (url) =&gt; new Uint8Array(await readFile(`public${url}`));
+
 const store = new MemoryCacheStore();
 const result = await syncIndex({ baseUrl: "/bundle", store, fetchBytes, verify });
 const manifest = JSON.parse(new TextDecoder().decode(await store.getManifest(result.manifestHash)));
-const bytes = await materializeFile(store, manifest, "prices.json");</code></pre>
+const bytes = await materializeFile(store, manifest, "prices.json");
+console.log(new TextDecoder().decode(bytes));</code></pre>
     </div>
-    <p>The documented primitives are:</p>
+    <p>Pass either <code>verify</code> (one key) or <code>keyring</code> (several), not both. <code>syncIndex</code> also takes <code>now</code>, a function that returns the time in Unix seconds. Use it to test expiry dates.</p>
     <ul class="plain">
-      <li><code>verifyEd25519(pubkeyRaw32, message, signatureBase64)</code> resolves on a valid signature and throws <code>SignatureError</code> otherwise.</li>
-      <li><code>loadTrustRoot(url, fetchBytes)</code> fetches and parses a trust root with no HTTP-cache reuse, capped at 64 KiB, and returns a <code>Keyring</code>.</li>
-      <li><code>parseTrustRoot(bytes)</code> parses a trust root you already have.</li>
-      <li><code>verifyWithKeyring(keyring, message, signatureBase64, keyId?)</code> verifies under the keyring, with revocation and optional key selection.</li>
-      <li><code>syncIndex({ baseUrl, store, fetchBytes, verify | keyring, now?, ... })</code> runs the pointer, manifest, chunk, and promotion state machine.</li>
-      <li><code>materializeFile(store, manifest, path)</code> reassembles and verifies one file from the store.</li>
-      <li><code>MemoryCacheStore</code> is the in-memory store used by tests and Node.</li>
-      <li><code>NETWORK_SENTINEL_CHANNEL</code> and <code>isNetworkSentinelReport</code> expose the Worker's own request report to the page.</li>
+      <li><code>verifyEd25519(pubkeyRaw32, message, signatureBase64)</code> checks one signature and throws <code>SignatureError</code> if it is wrong.</li>
+      <li><code>loadTrustRoot(url, fetchBytes)</code> fetches a public key file and returns a <code>Keyring</code>. <code>parseTrustRoot(bytes)</code> does the same for bytes you already have.</li>
+      <li><code>verifyWithKeyring(keyring, message, signatureBase64, keyId?)</code> checks a signature against a list of keys.</li>
+      <li><code>materializeFile(store, manifest, path)</code> puts one file back together from its chunks and checks it.</li>
+      <li><code>MemoryCacheStore</code> is the in-memory store for tests and Node.</li>
+      <li><code>NETWORK_SENTINEL_CHANNEL</code> and <code>isNetworkSentinelReport</code> let your page listen to the worker’s report of the requests it made. The report stops at 250.</li>
     </ul>
-    <p>At runtime the package is browser-first: modules reference <code>BroadcastChannel</code>, <code>PerformanceObserver</code>, <code>navigator.storage</code>, and <code>WorkerGlobalScope</code>. It loads in Node and fails the moment it touches a browser global. The pure core (crypto, canonical JSON, integrity, zstd, and <code>sync</code> with <code>MemoryCacheStore</code>) runs anywhere.</p>
+    <p>The rest of the package is for browsers. It can be imported in Node, but fails when it reaches a feature that only browsers have.</p>
 
-    <h3 id="keyring">The trust root: one key or a keyring</h3>
-    <p><code>pubkeyUrl</code> is fetched with <code>no-store</code> and capped at 64 KiB. Its format is detected:</p>
-    <ul class="plain">
-      <li><strong>Exactly 32 bytes:</strong> a raw Ed25519 public key, treated as a keyring of one.</li>
-      <li><strong>Anything else:</strong> a strict JSON keyring.</li>
-    </ul>
+    <h3 id="keyring">One key, or a list of keys</h3>
+    <p>The public key file can hold exactly 32 bytes, which is one raw Ed25519 key. It can also be a JSON list of keys, which lets you replace a key without breaking pages that still hold older data. The <code>edgeproc keyring</code> command writes this file for you.</p>
     <div class="code">
       <div class="code-head"><strong>public.key</strong><span>edgeproc.keyring/v1</span></div>
       <pre><code>{
@@ -247,29 +236,33 @@ const bytes = await materializeFile(store, manifest, "prices.json");</code></pre
   "revoked": []
 }</code></pre>
     </div>
-    <p><code>key_id</code> is the first 16 lowercase hex characters of the SHA-256 of the raw 32-byte public key (<code>deriveKeyId</code>) and must match its key. Unknown fields, duplicate ids, malformed hex, and a ring with no unrevoked key are rejected with <code>KeyringError</code>. The <code>edgeproc keyring</code> command builds these files.</p>
-    <p>A pointer may carry two optional signed fields. Both are left out of the signed bytes when absent, so older pointers still verify:</p>
+    <p>Each <code>key_id</code> is the first 16 hex characters of the SHA-256 of that key. The file may be at most 64 KiB. Unknown fields, duplicate ids, a wrong id, or a list with every key revoked cause a <code>KeyringError</code>.</p>
+    <p>The pointer can carry two more signed fields:</p>
     <ul class="plain">
-      <li><code>key_id</code>: only that key may verify the pointer. A revoked id fails with <code>KeyRevokedError</code>; an unlisted one fails with <code>UnknownKeyError</code>. Without <code>key_id</code>, any unrevoked key may verify; a revoked key never does.</li>
-      <li><code>expires_at</code>: Unix seconds. A pointer fetched from the network at or past its deadline fails with <code>PointerExpiredError</code>. Offline, an expired pointer whose bundle is already cached and checked is still served, with <code>expired: true</code> on the result, so an offline app keeps working and can tell the user the data may be stale.</li>
+      <li><code>key_id</code>: only this key may have signed the pointer. A revoked key gives <code>KeyRevokedError</code> and an unlisted one gives <code>UnknownKeyError</code>. Without this field, any key that hasn’t been revoked is accepted. Add it with <code class="opt">--stamp-key-id</code> when you publish.</li>
+      <li><code>expires_at</code>: a deadline in Unix seconds. Add it with, for example, <code class="opt">--expires-in 30d</code>, and publish again before it passes. After the deadline, a pointer fetched from the network gives <code>PointerExpiredError</code>. If the server can’t be reached, data that was already checked can still be used, and the result has <code>expired: true</code> so you can warn the user.</li>
     </ul>
-    <p>To rotate keys: publish a keyring with both keys, sign the next pointer with the new key at a higher <code>sequence</code>, then revoke the old key. The last promoted pointer stays the rollback floor throughout. A key change never resets that floor, so an older release re-signed by a new key is still refused as a rollback.</p>
+    <p>To change to a new key, follow <a href="/examples/#keyring">the example</a>. Security explains <a href="/security/#trust">what happens to older releases</a>.</p>
 
     <h2 id="sql">SQL in the browser</h2>
-    <p><code>@gainratio/browser/sql</code> opens a named SQLite database in the library's Worker, on OPFS, with FTS5, JSON1, and sqlite-vector on the same connection. It gives you typed <code>exec</code>, <code>query</code>, <code>transaction</code>, <code>executeMany</code>, and prepared statements. Typed arrays such as <code>Float32Array</code> are bound as raw bytes, the BLOB layout sqlite-vector reads.</p>
+    <p><code>openSqlDatabase</code> gives you a real SQLite database in the browser, kept between visits. It includes full-text search (FTS5), JSON functions and vector search, all on the same connection. You don’t need it to check bundles. If a bundle contains a SQLite file, read the file with <code>readFile</code> and load it here with <code>importDatabase</code>.</p>
     <div class="code">
       <div class="code-head"><strong>FTS5</strong><span>@gainratio/browser/sql</span></div>
       <pre><code>import { openSqlDatabase } from "@gainratio/browser/sql";
 
 const db = await openSqlDatabase({ name: "notes" });
 await db.exec("CREATE VIRTUAL TABLE IF NOT EXISTS notes USING fts5(body)");
-await db.executeMany("INSERT INTO notes(body) VALUES (?)", [["buy milk"], ["call mum"]]);
+const [{ count }] = await db.query("SELECT count(*) AS count FROM notes");
+if (count === 0) { // only on the first visit
+  await db.executeMany("INSERT INTO notes(body) VALUES (?)", [["buy milk"], ["call mum"]]);
+}
 const hits = await db.query("SELECT body FROM notes WHERE notes MATCH ? ORDER BY bm25(notes)", ["milk"]);</code></pre>
     </div>
-    <p>The pinned build is SQLite 3.55.0 with the Apache-2.0 sqlite-vector 1.2.0 extension statically linked into a 959,271-byte WASM file. It does not ship FAISS, an embedding model, or a backend. The persistent database uses the OPFS <code>opfs-sahpool</code> VFS, so one tab owns it; a second tab gets a clear open error after a bounded retry instead of silently sharing a file handle. <code>fallback: "memory"</code> is opt-in; without it, an unavailable pool fails closed.</p>
+    <p>The package includes SQLite 3.55.0 with the sqlite-vector 1.2.0 extension (Apache-2.0), as one WebAssembly file of 959,271 bytes. Typed arrays such as <code>Float32Array</code> are stored as raw bytes, which is the form sqlite-vector reads.</p>
+    <p>Only one tab can have the database open. A second tab retries for a moment, then gets an error. If lasting storage isn’t available, opening the database fails, unless you pass <code>fallback: "memory"</code>. The <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/sql.md">SQL guide</a> covers transactions, export and import, and <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/sql.md#known-problems-in-047">what goes wrong in 0.4.7</a>.</p>
 
-    <h2 id="vector">Vectors</h2>
-    <p>The vector API is a small interface, not a ranking framework. Search is exact FLOAT32 cosine distance; filters are parameterized equality checks ANDed together. For small or throwaway data, <code>FlatVectorIndex</code> from <code>@gainratio/browser/vector</code> uses the same contract with no WASM startup. For an immutable FLOAT32 matrix that already came from a signed bundle, the synchronous <code>PackedVectorIndex</code> copies and validates the matrix and zeroes its storage on disposal.</p>
+    <h2 id="vector">Vector search</h2>
+    <p>This finds the stored items closest to a query vector, for example text with a similar meaning. You supply the vectors. The package doesn’t include a model to make them. In this example, <code>embedding</code> and <code>query</code> are <code>Float32Array</code>s with 384 numbers each, and <code>candidateIds</code> is a list of ids.</p>
     <div class="code">
       <div class="code-head"><strong>SQLite vector index</strong><span>@gainratio/browser/vector/sqlite</span></div>
       <pre><code>import { createSqliteVectorIndex } from "@gainratio/browser/vector/sqlite";
@@ -282,10 +275,13 @@ await index.deleteWhere({ tenant: "a" }); // needs a non-empty metadata filter
 await index.clear(); // returns the exact count; removes every local vector
 await index.dispose();</code></pre>
     </div>
-    <p>Persistent vector mode uses the OPFS SAH-pool VFS and runs in its own Worker. One index has one owner: a second tab gets a clear open error after a bounded retry. For a Node evaluation job that must use the same SQLite runtime, <code>createNodeSqliteVectorIndex</code> from <code>@gainratio/browser/vector/sqlite/node</code> is in memory by design.</p>
+    <p>Distances are exact FLOAT32 cosine distances. A search with a filter compares every vector that matches the filter.</p>
+    <p><strong>A search without a filter can miss close matches.</strong> With more than 512 vectors, it first picks a shortlist from a compressed copy, and only compares those. Among 20,000 ordinary texts it missed nothing in our tests. Among 20,000 points on a map it missed most of the ten nearest. (<code>capabilities.exact</code> says <code>true</code> all the same.) To compare every vector, give them all the same metadata, such as <code>{ all: "yes" }</code>, and use that as the filter.</p>
+    <p>Filters match exact values, and several filters must all match. Like the SQL database, an index can be open in only one tab.</p>
+    <p>For small data, <code>FlatVectorIndex</code> has the same functions, keeps everything in memory and starts at once. For a fixed set of vectors that came from a signed bundle, use <code>PackedVectorIndex</code>.</p>
 
-    <h2 id="seal">Seal</h2>
-    <p><code>@gainratio/browser/seal</code> encrypts bytes with a passphrase into a standard age v1 file, opens it again, and can read older PBKDF2 + AES-GCM files. A user can also open a sealed file without your app with <code>age -d backup.age &gt; backup.sqlite</code>. <code>age-encryption</code> (about 53 KB gzipped) loads on the first seal or open; the main entry never loads it.</p>
+    <h2 id="seal">Files encrypted with a passphrase</h2>
+    <p><code>@gainratio/browser/seal</code> encrypts a file with a passphrase, for example a backup your user downloads. It writes the standard age format, so they can also open it without your app: <code>age -d backup.age &gt; backup.sqlite</code>. Run this in a worker, because it’s slow on purpose: it blocks its thread for about half a second.</p>
     <div class="code">
       <div class="code-head"><strong>seal and open</strong><span>@gainratio/browser/seal</span></div>
       <pre><code>import { checkNewPassphrase, openWithPassphrase, sealWithPassphrase } from "@gainratio/browser/seal";
@@ -299,78 +295,95 @@ if (!sealed.ok) throw new Error(sealed.reason);
 const opened = await openWithPassphrase(sealed.bytes, passphrase);
 if (!opened.ok) throw new Error(opened.reason);</code></pre>
     </div>
-    <p>The default work factor is 17 (scrypt N = 2^17, 128 MiB), the OWASP floor; pass <code>workFactor</code> from 10 to 20 to change it. Opening refuses work factors above 18 by default with <code>too_costly</code>, before any scrypt runs; pass <code>maxWorkFactor: 20</code> for files written by tools that pick a higher factor. The default minimum passphrase length is 12 code points after NFC normalization. These functions return typed results and never throw for passphrase, format, memory, or availability failures. A wrong passphrase and a changed file both report <code>wrong_passphrase_or_tampered</code> on purpose. There are no public-key recipients, no streaming, and no passphrase strength scoring.</p>
-    <p>App state in one SQLite file is also documented, under <code>@gainratio/browser/sqlite</code>. Persistent state uses SQLite's official <code>opfs-wl</code> VFS and takes one exclusive per-store Web Lock, so several tabs and Workers take turns instead of failing. It needs a cross-origin-isolated page: serve <code>Cross-Origin-Opener-Policy: same-origin</code> and <code>Cross-Origin-Embedder-Policy: require-corp</code> (or <code>credentialless</code>). The rest of the package does not need those headers.</p>
+    <ul class="plain">
+      <li><strong>Passphrase length:</strong> at least 12 characters by default. Strength isn’t scored.</li>
+      <li><strong>Cost:</strong> the default work factor is 17, which uses 128 MiB of memory (scrypt, N = 2^17). You can choose 10 to 20 with <code>workFactor</code>.</li>
+      <li><strong>Opening:</strong> files with a work factor above 18 are refused with <code>too_costly</code>. Pass <code>maxWorkFactor: 20</code> to allow them.</li>
+      <li><strong>Errors:</strong> these functions return a reason and don’t throw. A wrong passphrase and a changed file give the same reason, <code>wrong_passphrase_or_tampered</code>, because the two can’t be told apart.</li>
+      <li><strong>Not supported:</strong> streaming, and encrypting for someone’s public key.</li>
+      <li><strong>Size:</strong> the age library is about 53 KB gzipped and loads the first time you use it.</li>
+    </ul>
+    <p><code>openLegacyPbkdf2AesGcm</code> opens files made by older versions of two of our apps, AlmaMesh and AML-Filter. More in the <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/seal.md">passphrase file guide</a>.</p>
 
-    <h2 id="errors">Every refusal and its error</h2>
-    <p>A network outage is the only condition that may serve cache, and it has its own type (<code>NetworkError</code>). Through the Worker, every keyring and expiry failure arrives as <code>EngineOperationError</code> with code <code>integrity</code>.</p>
+    <h3>Saving app state</h3>
+    <p><code>createSqliteStateStore</code>, from <code>@gainratio/browser/sqlite</code>, saves your app’s state in one SQLite file. Several tabs can share it, because they take turns. Your page must be served with two headers: <code>Cross-Origin-Opener-Policy: same-origin</code> and <code>Cross-Origin-Embedder-Policy: require-corp</code> (or <code>credentialless</code>). No other part of the package needs them. See the <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/sqlite-state.md">state store guide</a>.</p>
+
+    <h2 id="errors">Errors</h2>
+    <p>Data that fails a check is never returned. The worker reports every failure as an <code>EngineOperationError</code> with one of these codes: <code>integrity</code>, <code>rollback</code>, <code>network</code>, <code>lock</code>, <code>storage</code> or <code>internal</code>. Key and expiry problems arrive as <code>integrity</code>. If you use <code>syncIndex</code> directly, you get the error classes below.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Failure</th><th scope="col">Error</th></tr></thead>
+        <thead><tr><th scope="col">What went wrong</th><th scope="col">Error</th></tr></thead>
         <tbody>
-          <tr><td>Signature does not verify</td><td><code>SignatureError</code></td></tr>
-          <tr><td>Pointer names a revoked or unlisted signer</td><td><code>KeyRevokedError</code> / <code>UnknownKeyError</code> (both <code>SignatureError</code>)</td></tr>
-          <tr><td>Trust root is malformed</td><td><code>KeyringError</code> (an <code>IntegrityError</code>)</td></tr>
-          <tr><td>Network pointer is past its signed <code>expires_at</code></td><td><code>PointerExpiredError</code> (an <code>IntegrityError</code>)</td></tr>
-          <tr><td>Pointer has no non-negative <code>sequence</code></td><td><code>IntegrityError</code></td></tr>
-          <tr><td>Chunk hash does not match its content address</td><td><code>IntegrityError</code></td></tr>
-          <tr><td>Decompressed size does not match the signed size</td><td><code>IntegrityError</code></td></tr>
-          <tr><td>Response past its byte cap</td><td><code>ResponseTooLargeError</code> (an <code>IntegrityError</code>, so sync never falls back to cache for it)</td></tr>
-          <tr><td>Pointer sequence went backwards, or forked at equal sequence</td><td><code>RollbackError</code></td></tr>
-          <tr><td>Bundle exceeds a structural cap</td><td><code>SyncCapError</code></td></tr>
-          <tr><td>Worker died before replying</td><td><code>WorkerCrashError</code></td></tr>
-          <tr><td>Worker went silent</td><td><code>WorkerTimeoutError</code></td></tr>
-          <tr><td>Worker operation failed</td><td><code>EngineOperationError</code> with code <code>integrity</code>, <code>rollback</code>, <code>network</code>, <code>lock</code>, <code>storage</code>, or <code>internal</code></td></tr>
+          <tr><td>The signature is wrong</td><td><code>SignatureError</code></td></tr>
+          <tr><td>The pointer names a revoked or unlisted key</td><td><code>KeyRevokedError</code> / <code>UnknownKeyError</code> (both <code>SignatureError</code>). Other keys aren’t tried.</td></tr>
+          <tr><td>The public key file is malformed</td><td><code>KeyringError</code> (an <code>IntegrityError</code>)</td></tr>
+          <tr><td>The pointer has expired</td><td><code>PointerExpiredError</code> (an <code>IntegrityError</code>)</td></tr>
+          <tr><td>The pointer has no sequence number, or a negative one</td><td><code>IntegrityError</code></td></tr>
+          <tr><td>A chunk doesn’t match its fingerprint, or has the wrong size</td><td><code>IntegrityError</code></td></tr>
+          <tr><td>A response is larger than allowed</td><td><code>ResponseTooLargeError</code> (an <code>IntegrityError</code>), or <code>SyncCapError</code> if you wrote the fetch function yourself</td></tr>
+          <tr><td>The sequence number or the version number is lower than before, or the same sequence number came with different content</td><td><code>RollbackError</code></td></tr>
+          <tr><td>The bundle has too many files or is too large</td><td><code>SyncCapError</code></td></tr>
+          <tr><td>The server can’t be reached, or answers with an error such as 404</td><td><code>NetworkError</code></td></tr>
+          <tr><td>The connection breaks in the middle of a file</td><td>The browser’s own error, with the code <code>internal</code></td></tr>
+          <tr><td>The worker stopped before replying</td><td><code>WorkerCrashError</code></td></tr>
+          <tr><td>The worker made no progress for too long</td><td><code>WorkerTimeoutError</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p>Chunk transport failures classified as <code>NetworkError</code> get six bounded retries with exponential jitter, nine seconds maximum backoff. Integrity, signature, storage, and rollback failures are verdicts and are never retried. A chunk fetch that stalls for 30 s with no bytes is treated as a network failure and retried; chunks already verified and stored are never fetched again.</p>
+    <p>After one of the last two errors, that client can’t be used any more. Make a new worker and a new client.</p>
+    <p>A failed check is never retried. A chunk that the server can’t deliver is asked for up to six times, with up to nine seconds of waiting in total.</p>
+    <p>If the public key file or <code>latest</code> can’t be fetched, <code>sync()</code> uses the data it already has, with <a href="#known-problems">two exceptions</a>. If a later download fails, you get an error, and <code>readFile()</code> still returns the version you had.</p>
 
     <h2 id="browsers">Browser support</h2>
-    <p>This is an early release, and browser coverage is part of its limits. The project is explicit about what it tests:</p>
+    <p>This is what the automated tests cover:</p>
+    <ul class="plain">
+      <li><strong>Chromium:</strong> all 28 browser tests.</li>
+      <li><strong>Firefox:</strong> 13 of them. Changing keys and searching vectors aren’t tested there.</li>
+      <li><strong>WebKit, the engine inside Safari:</strong> five of those 13, with the data held in memory.</li>
+      <li><strong>Safari:</strong> not tested.</li>
+    </ul>
+    <p>By hand, we also ran the <a href="/#quickstart">five-step example</a> in WebKit with a normal profile. The copy was still there after a reload, and an older version was refused.</p>
+    <p>All tabs of your site share one saved copy, and they take turns. A second tab waits while the first one downloads. If something else keeps the storage open for more than five seconds, the call fails, and you can try again.</p>
+
+    <h2 id="known-problems">Known problems in 0.4.7</h2>
+    <p>We found these by testing the published package in Chromium, Firefox and WebKit. Data that fails a check is still refused in every case. But your page can end up without data, or with older data than you expect.</p>
     <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">Engine</th><th scope="col">What CI covers</th><th scope="col">Storage</th></tr></thead>
+      <table class="problems">
+        <thead><tr><th scope="col">What happens</th><th scope="col">What to do</th></tr></thead>
         <tbody>
-          <tr><td>Chromium</td><td>The full browser suite, including OPFS, keyring trust roots, warm sync, SQLite state, vectors, and seal.</td><td>OPFS.</td></tr>
-          <tr><td>Firefox</td><td>One cross-browser test: OPFS open, memory fallback, a SQL round trip, export/import, memory-profile detection.</td><td>OPFS opens for real in the test.</td></tr>
-          <tr><td>WebKit (Playwright)</td><td>The same cross-browser test. Playwright's WebKit refuses the OPFS root, so the test checks the typed <code>opfs-unavailable</code> fallback, not OPFS itself.</td><td>In-memory fallback. Re-downloads next session.</td></tr>
-          <tr><td>Real Safari</td><td>Not tested.</td><td>Not known beyond the WebKit fallback.</td></tr>
+          <tr><td><strong>A full disk blocks the saved copy.</strong> If the disk fills up during an update, your page can’t open the copy it already had either.</td><td>Ask the visitor to free some space, then sync again. In Firefox that isn’t enough if the page was reloaded while the disk was full. Then <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/API.md#start-again-from-nothing">delete the saved copy</a> and sync again.</td></tr>
+          <tr><td><strong>Blocked site data stops everything.</strong> If a visitor blocks all site data, every call fails in Chromium and Firefox, even with the memory fallback.</td><td>Ask the visitor to allow it for your site, or <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/API.md#when-the-browser-blocks-storage">work without storage</a>.</td></tr>
+          <tr><td><strong>A silent server stops the sync.</strong> If the server takes the requests for the key file and <code>latest</code> but never answers, <code>sync()</code> fails after 60 seconds, and that client stops working.</td><td>Call <code>readFile()</code> first, to show the saved copy at once, and then sync. This doesn’t work if you set your own <code>cacheNamespace</code>. After the error, make a new <code>EngineClient</code>.</td></tr>
+          <tr><td><strong>Old versions are never removed.</strong> The saved copy grows with every release. Eight releases of 8 MB took up 66 MB.</td><td>When it takes too much room, <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/API.md#start-again-from-nothing">delete it</a> and sync again. (<code>clear()</code> empties the file, but doesn’t make it smaller.) The browser then no longer knows which release was the newest.</td></tr>
+          <tr><td><strong>Another tab can change the files under you.</strong> All tabs share one saved copy. When one tab updates it, <code>readFile()</code> in the others returns the new version too, so you can end up with files from two versions.</td><td>Put data that has to match in one file.</td></tr>
+          <tr><td><strong>A search can miss a vector you changed.</strong> If the page closes before the next search, a search without a filter may not find that vector after a reload. It happens with 256 vectors or more.</td><td><a href="#vector">Always search with a filter</a>.</td></tr>
+          <tr><td><strong>One wrong answer can stick.</strong> If your server once sends something wrong for a chunk, with a long cache time such as <code>immutable</code>, every later sync in that browser fails, even after you fix the server.</td><td>Serve the bundle with <code class="nowrap">Cache-Control: no-cache</code>. Chunks you already have still aren’t downloaded again. For browsers that are already stuck, serve the bundle from a new address.</td></tr>
+          <tr><td><strong>A wrong public key file blocks the saved copy.</strong> If your server once sends the wrong key file, the saved copy can’t be read either, even after a reload.</td><td>Put the right file back. The saved copy works again once the page has downloaded it.</td></tr>
+          <tr><td><strong>You aren’t told that you got the saved copy.</strong> If the key file or <code>latest</code> can’t be fetched, even because of a 404 or 500, <code>sync()</code> succeeds with the copy it has.</td><td>Watch <code>onProgress</code>. It reports <code>promoted</code> only if you now have the server’s current version.</td></tr>
+          <tr><td><strong><code>readFile()</code> doesn’t look at the expiry date.</strong> It returns data that has <a href="#keyring">expired</a>, even when <code>sync()</code> has just refused it.</td><td>If old data is worse than none, only show data after a <code>sync()</code> that succeeded without <code>expired: true</code>.</td></tr>
+          <tr><td><strong>Reading during a long download stops it.</strong> <code>readFile()</code> waits for the sync. After 60 seconds (<code>idleTimeoutMs</code>) it gives up, and stops the worker too. A second tab that waits that long also gets a timeout error.</td><td>Wait for <code>sync()</code> before you read, or set a longer limit. After the error, make a new <code>EngineClient</code>.</td></tr>
+          <tr><td><strong>A broken connection isn’t tried again.</strong> If it breaks in the middle of a file, <code>sync()</code> fails at once, even if there is a saved copy.</td><td>Call <code>sync()</code> again. It keeps the chunks it already has.</td></tr>
+          <tr><td><strong><code>readFile()</code> doesn’t know your <code>cacheNamespace</code>.</strong> If it’s the first call after a page load, it fails, and so does the <code>sync()</code> after it.</td><td>Call <code>sync()</code> first. That works offline too.</td></tr>
+          <tr><td><strong>Going back to an old version locks visitors out.</strong> If your site goes back to a version from 0.3.0 to 0.4.2, every call fails for visitors who have used a newer one, with <code>chunk store schema 2 is newer than this build</code>.</td><td>Go back to 0.4.3 at the earliest.</td></tr>
+          <tr><td><strong>Two projects on one address share a copy.</strong> For example, two projects on <code>localhost:5173</code>. The second one gets <code>refusing rollback</code>.</td><td>Give each project its own <code>cacheNamespace</code>.</td></tr>
+          <tr><td><strong>Some errors have the wrong code.</strong> A full disk, storage that something else has open, and a connection that breaks in the middle of a file arrive as <code>internal</code>, not as <code>storage</code> or <code>network</code>.</td><td>Handle <code>internal</code> too. The message says what happened.</td></tr>
         </tbody>
       </table>
     </div>
-    <p>The documented browser engine path uses a Web Worker; <code>syncIndex</code> is the Worker-free checking core. If OPFS is refused (Safari private mode or Playwright WebKit) or another context holds the pool for more than five seconds, the Worker uses one in-memory SQLite database for its life and reports <code>cacheBackend: "sqlite-memory"</code>. The in-memory rollback floor also lasts only for that Worker's life. Pass <code>cacheFallback: "none"</code> if your app must not run without persistent storage.</p>
-    <p>The chunk cache supports tabs taking turns: the engine Worker takes the namespace's cache Web Lock and the SQLite pool owner lock, runs queued work, then releases both. A Worker's first call fixes its <code>cacheFallback</code>; a later call with a different value is refused. The optional SQLite app-state store needs a cross-origin-isolated page; the rest of the package does not.</p>
 
-    <h2 id="limits">Key limits</h2>
-    <div class="grid-2">
-      <div>
-        <ul class="plain">
-          <li><strong>Pre-1.0.</strong> Only the latest published version gets fixes. 0.4.7 is current.</li>
-          <li><strong>The trust root is capped at 64 KiB</strong> and fetched with no HTTP-cache reuse.</li>
-          <li><strong>Idle timeout:</strong> 60 s by default. Any progress event re-arms it; a slow link is not a dead link.</li>
-          <li><strong>Stall window:</strong> 30 s with no bytes. A transfer that keeps delivering is never cut off, however slow.</li>
-          <li><strong>Retries:</strong> six bounded attempts for network-classified chunk failures, nine seconds maximum backoff.</li>
-          <li><strong>Progress:</strong> byte progress during <code>chunks</code> is rate-limited to four events a second; chunk completions and retries are always reported.</li>
-        </ul>
-      </div>
-      <div>
-        <ul class="plain">
-          <li><strong>Storage:</strong> one SQLite database per cache on OPFS, or an in-memory database. The cache never uses IndexedDB, except to read a 0.2.x cache once and migrate it.</li>
-          <li><strong>Names:</strong> the chunk database is <code>${cacheNamespace}-chunks</code>. Cache names and legacy layouts are local identifiers, not secrets.</li>
-          <li><strong>SQL/vectors:</strong> persistent mode is one owner per OPFS pool. The chunk cache is different: tabs take turns under Web Locks.</li>
-          <li><strong>No config:</strong> there are no environment variables or config files. Everything is an argument.</li>
-          <li><strong>No publisher:</strong> the package does not sign or publish. Use the Python <code>edgeproc</code> CLI.</li>
-          <li><strong>No meaning:</strong> it returns checked bytes, not parsed records, rankings, or recommendations.</li>
-        </ul>
-      </div>
-    </div>
+    <h2 id="limits">Limits</h2>
+    <ul class="plain">
+      <li><strong>It can’t spot an old release on a first visit.</strong> An <a href="#keyring">expiry date</a> limits how long an old one is accepted.</li>
+      <li><strong>Keep a release under about 170 MB.</strong> It can have 4,096 chunks, and <code>edgeproc publish</code> makes a new one about every 43 KB. Only data that repeats itself can be bigger. The other limits are 1,024 files, 256 MiB for one file and 512 MiB in total. One sync downloads at most 256 MiB. <code>edgeproc publish</code> doesn’t check any of this, so open a big release in a browser before you put it online.</li>
+      <li><strong>Slow networks are fine.</strong> A download only counts as failed after 30 seconds without a single byte.</li>
+      <li><strong>Interrupted syncs resume.</strong> Chunks that were already checked and saved aren’t downloaded again.</li>
+    </ul>
 
     <h2 id="next">Next</h2>
     <ul class="plain">
-      <li><a href="/examples/">Copyable examples</a> for Vite sync, Node verification, key rotation, SQL, vectors, seal, and tamper detection.</li>
-      <li><a href="/security/">Security and threat model</a>, including key rotation, revocation, expiry, and reporting.</li>
-      <li><a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/API.md">The full API guide</a>, <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/ARCHITECTURE.md">architecture</a>, <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/sql.md">SQL</a>, <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/seal.md">seal</a>, and <a href="https://github.com/gainratio/edgeproc-browser/blob/main/SECURITY.md">SECURITY.md</a>.</li>
+      <li><a href="/examples/">Examples to copy</a></li>
+      <li><a href="/security/">Security</a>: what is checked, what isn’t protected, and how to report a problem</li>
+      <li>On GitHub: the <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/API.md">full API guide</a> and <a href="https://github.com/gainratio/edgeproc-browser/blob/main/docs/ARCHITECTURE.md">how it works inside</a></li>
     </ul>
   </div>
 </main>

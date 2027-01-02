@@ -1,45 +1,53 @@
-# browser.gainratio.com — Documentation for `@gainratio/browser`
+# browser.gainratio.com
 
-Static documentation site for [**`@gainratio/browser`**](https://www.npmjs.com/package/@gainratio/browser) (`gainratio/edgeproc-browser`), the signed-data browser engine.
+The website for [@gainratio/browser](https://github.com/gainratio/edgeproc-browser).
 
-**What problem this solves.** Modern web apps often download data files — a product catalog, a search index, or a sanctions watchlist — and run queries right inside the browser tab. Normally the page blindly trusts whatever file comes back from the network or CDN, even if a mirror serves an outdated copy or a file is corrupted mid-transfer. `@gainratio/browser` checks a cryptographic signature on every download inside a background Web Worker before your app ever touches the data, refuses rollbacks to older versions, and keeps verified data ready for offline use.
+> A TypeScript library that lets a web page check that the data it downloads really came from you, then keeps it for offline use.
 
-**What this repo is.** The plain HTML and CSS documentation site served at [browser.gainratio.com](https://browser.gainratio.com/) — zero client-side JavaScript, zero external fonts, and zero trackers.
+The site is plain HTML and CSS. It has no JavaScript, no trackers and nothing loaded from other sites.
 
-## Run locally in one command
+## Check your changes
+
+You need Node 22 or newer. There's nothing to install.
 
 ```sh
 npm run gate
 ```
 
-That builds the clean `dist/` directory and verifies every page's HTML structure, links, anchors, JSON-LD metadata, `llms.txt`, and strict Content-Security-Policy headers.
+This builds `dist/` and checks the HTML, links, page descriptions, structured data, `llms.txt` and security headers. It ends with `@gainratio/browser site contract passed`.
 
----
+To look at the site, serve that folder:
 
-## Under the hood (for developers)
+```sh
+python3 -m http.server -d dist 8000   # then open http://localhost:8000
+```
 
-### Site map & architecture
+## What's in here
 
-| Path | Purpose |
+| Path | What it is |
 |---|---|
-| `index.html` | Landing page, problem overview, copyable quickstart, storage guarantees, FAQ |
-| `docs/index.html` | Install (`@gainratio/browser` `0.4.7`), concepts, Worker & `syncIndex` APIs, keyrings, SQL/OPFS, errors |
-| `examples/index.html` | Copyable Vite, Node, cache, keyring, SQL, vector, `/seal`, and tamper-refusal examples |
-| `security/index.html` | Threat model, trust-root custody, anti-rollback rules, OIDC provenance, private reporting |
-| `404.html` | Not-found recovery page (`noindex,follow`, excluded from `sitemap.xml`) |
-| `llms.txt` | Structured plain-text index for AI coding assistants and crawlers |
-| `_headers` | Strict CSP (`default-src 'none'`), HSTS, COOP/CORP, and immutable `/assets/*` caching |
-| `scripts/build.mjs` | Explicit allowlist copier into `dist/` |
-| `scripts/check.mjs` | Zero-dependency HTML tag scanner, link/anchor verifier, SEO, and CSP contract gate |
-| `scripts/live-probe.mjs` | Secret-free production probe (`https://browser.gainratio.com`) |
+| `index.html` | Home page: what it's for, a five-step example, limits and questions |
+| `docs/index.html` | Full documentation |
+| `examples/index.html` | Code to copy |
+| `security/index.html` | What is checked, what isn't protected, how to report a problem |
+| `404.html` | Page for broken links |
+| `llms.txt` | A short summary of the site for AI tools |
+| `_headers` | Security and caching headers for Cloudflare Pages |
+| `scripts/build.mjs` | Copies the listed public files into `dist/`. Add new public files to that list |
+| `scripts/check.mjs` | The checks that `npm run gate` runs |
+| `scripts/live-probe.mjs` | Checks the live site (`npm run probe:live`) |
 
-### Deploy
+When a new version of the library comes out, update the version number on every page that shows it.
+
+## Publish the site
+
+Merging doesn't publish the site. After a merge, run:
 
 ```sh
 npm run gate
 npx wrangler pages deploy dist --project-name browser-docs --branch main
 ```
 
-- **Library source:** [github.com/gainratio/edgeproc-browser](https://github.com/gainratio/edgeproc-browser)
-- **Open-source hub:** [open-source.gainratio.com/edgeproc-browser/](https://open-source.gainratio.com/edgeproc-browser/)
-- **License:** [MIT](./LICENSE)
+## License
+
+[MIT](./LICENSE)
