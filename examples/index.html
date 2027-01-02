@@ -147,7 +147,7 @@ if ("reason" in result.cacheStorage) {
   console.warn(`memory cache: ${result.cacheStorage.reason}`);
 }</code></pre>
     </div>
-    <p>If your app must not run without lasting storage, set <code>cacheFallback</code> to <code>"none"</code>. Nothing is downloaded and you get an error at once:</p>
+    <p>If your app must not run without lasting storage, set <code>cacheFallback</code> to <code>"none"</code>. Then nothing is downloaded, and you get an error instead:</p>
     <div class="code">
       <div class="code-head"><strong>fail closed</strong><span>no in-memory cache</span></div>
       <pre><code>import { EngineStorageUnavailableError } from "@gainratio/browser";
@@ -240,14 +240,20 @@ if (!opened.ok) throw new Error(opened.reason);</code></pre>
     <p>After the five-step example works, change one byte of the published data. Then open the page in a new private window. Your normal window already has the checked copy, so it wouldn’t download that chunk again.</p>
     <div class="code">
       <div class="code-head"><strong>tamper.sh</strong><span>one byte</span></div>
-      <pre><code>node -e "const fs=require('fs'),d='public/bundle/chunk/',p=d+fs.readdirSync(d)[0],b=fs.readFileSync(p);b[9]^=1;fs.writeFileSync(p,b)"</code></pre>
+      <pre><code>node -e "
+const fs = require('fs'), dir = 'public/bundle/chunk/';
+const file = dir + fs.readdirSync(dir)[0];
+const bytes = fs.readFileSync(file);
+bytes[9] ^= 1;
+fs.writeFileSync(file, bytes);
+"</code></pre>
     </div>
     <p>The page refuses the data:</p>
     <div class="code">
       <div class="code-head"><strong>console</strong><span>refused</span></div>
       <pre><code>refused (integrity): chunk 34fa454858ceada20cfa0cd5236eb70f90e1021ed3bd03a6c9d5332597b3cc12 failed content-address check</code></pre>
     </div>
-    <p>Run the same line again to undo the change.</p>
+    <p>Run the same command again to undo the change.</p>
 
     <h2 id="next">Next</h2>
     <ul class="plain">

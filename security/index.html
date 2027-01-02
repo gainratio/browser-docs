@@ -82,7 +82,7 @@
     <p>The new version replaces the old one only after all of this has passed, in one database transaction.</p>
 
     <h2 id="boundaries">What is refused</h2>
-    <p>If a check fails, you get an error and the previous good version stays. You never get the failed data with a warning attached.</p>
+    <p>If a check fails, you get an error. You never get the failed data with a warning attached. You can still read the previous good version, except in <a href="/docs/#known-problems">a few known cases</a>.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th scope="col">Problem</th><th scope="col">Error</th></tr></thead>
@@ -98,7 +98,7 @@
         </tbody>
       </table>
     </div>
-    <p>A failed check is never retried. Only a network failure (<code>NetworkError</code>) is retried, and only a network failure lets the page use data it already has. If you use the worker, these arrive as an <code>EngineOperationError</code> with a <a href="/docs/#errors">short code</a>.</p>
+    <p>A failed check is never retried. If the server can’t be reached or answers with an error, the page can go on using the data it already has. If you use the worker, these errors arrive as an <code>EngineOperationError</code> with a <a href="/docs/#errors">short code</a>.</p>
 
     <h2 id="unprotected">What isn’t protected</h2>
     <div class="table-wrap">
@@ -108,6 +108,7 @@
           <tr><td>Hostile code in your page, or a browser extension</td><td>It has the same rights as your page and can change what the page shows.</td></tr>
           <tr><td>Someone who can replace your public key file</td><td>Your page trusts whatever that file says. They can sign their own data. The same goes for someone who can change your page’s code.</td></tr>
           <tr><td>An old release shown to a new visitor</td><td>A browser with no stored copy has nothing to compare with, so an old signed release passes. The same is true after the stored data is cleared. An expiry date limits how long an old release is accepted.</td></tr>
+          <tr><td>A server that stops offering new releases</td><td>The page keeps using the copy it has, and the sync result <a href="/docs/#known-problems">doesn’t say so</a>. An expiry date limits how long this goes unnoticed.</td></tr>
           <tr><td>A mistake in the data you signed</td><td>It checks that you signed the data, not that the data is right.</td></tr>
           <tr><td>A stolen signing key</td><td>Its signatures are valid until you revoke the key and publish with a higher sequence number.</td></tr>
           <tr><td>Data that must be secret</td><td>Signing isn’t encryption. Anyone who can download the bundle can read it. Passphrase files are a separate feature.</td></tr>
@@ -156,6 +157,7 @@
       <li>The database refuses any update that would lower the sequence number.</li>
       <li>If lasting storage isn’t available, everything is held in memory. The record of the highest sequence number is then lost when the worker closes. The result says <code>cacheBackend: "sqlite-memory"</code>.</li>
       <li>Caches made by version 0.2.x are checked while they are moved to the new format. Their sequence number is kept.</li>
+      <li>Older releases aren’t removed. They stay on the device until your app calls <code>clear()</code>.</li>
       <li>Cache names aren’t secret.</li>
     </ul>
 

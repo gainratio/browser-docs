@@ -94,7 +94,8 @@
         <li class="flow-arrow" aria-hidden="true">→</li>
         <li class="flow-step"><strong>4. It keeps a copy</strong><span>The checked copy stays in the browser, so it’s there next time, even offline.</span></li>
       </ol>
-      <p class="muted">If a check fails, your app gets an error that says why, and it keeps the last good version. <a href="https://github.com/gainratio/almamesh">AlmaMesh</a>, an astrology app that runs in the browser, downloads its chart engine this way.</p>
+      <p class="muted">If a check fails, your app gets an error that says why, and never gets the bad data. The last good copy is usually still there to use. The docs list <a href="/docs/#known-problems">the cases where it isn’t</a>, such as a full disk.</p>
+      <p class="muted"><a href="https://github.com/gainratio/almamesh">AlmaMesh</a>, an astrology app that runs in the browser, downloads its chart engine this way.</p>
     </div>
   </section>
 
@@ -105,7 +106,8 @@
 
       <div class="step-block">
         <h3><span class="step">Step 1</span> Create the project</h3>
-        <pre><code>mkdir signed-data-demo &amp;&amp; cd signed-data-demo
+        <pre><code>mkdir signed-data-demo
+cd signed-data-demo
 npm init -y
 npm install @gainratio/browser vite</code></pre>
       </div>
@@ -115,8 +117,10 @@ npm install @gainratio/browser vite</code></pre>
         <pre><code>mkdir data
 echo '{"sku": "A-100", "name": "Blue mug", "price": 12.5}' &gt; data/prices.json
 uvx --from 'edge-proc[bundles]' edgeproc keygen --out keys
-uvx --from 'edge-proc[bundles]' edgeproc publish --src data --origin-dir public/bundle \
-  --key keys/private.key --bundle-id prices --version v1 --sequence 1
+uvx --from 'edge-proc[bundles]' edgeproc publish \
+  --src data --origin-dir public/bundle \
+  --key keys/private.key --version v1 \
+  --bundle-id prices --sequence 1
 cp keys/public.key public/public.key</code></pre>
         <p>This makes a key pair, signs the folder, and copies the public key to where the page can read it. Never put <code>keys/private.key</code> on a web server.</p>
         <div class="note"><strong>Raise <code>--sequence</code> every time you publish.</strong> The page uses this number to refuse older versions, and it won’t accept data without one.</div>
@@ -195,7 +199,7 @@ try {
         </div>
         <div class="card">
           <h3>It isn’t version 1.0 yet</h3>
-          <p>Only the newest version gets fixes, and details may still change between versions.</p>
+          <p>It has <a href="/docs/#known-problems">known problems</a>, and details may still change between versions. Only the newest version gets fixes.</p>
         </div>
       </div>
     </div>

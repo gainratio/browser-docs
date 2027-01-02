@@ -499,20 +499,21 @@ p:last-child {
 pre {
   max-width: 100%;
   margin: 18px 0;
-  overflow-x: auto;
   border-radius: 10px;
   background: var(--code);
   padding: 18px;
   color: #e9efe9;
   font: 13px/1.65 var(--mono);
   tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-indent: 2ch hanging each-line;
 }
 
 pre code {
   background: none;
   padding: 0;
   font-size: inherit;
-  white-space: pre;
 }
 
 code {
@@ -585,10 +586,6 @@ th code,
 .docs-body p,
 .docs-body li {
   max-width: 790px;
-}
-
-.docs-body pre {
-  margin: 18px 0;
 }
 
 .docs-body .table-wrap {
@@ -853,9 +850,36 @@ ol.plain li + li {
     padding: 8px 14px;
   }
 
-  th,
+  /* Each row becomes a short block, with its first cell as the heading. */
+  table,
+  tbody,
+  tr,
   td {
-    padding: 10px 11px;
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    left: -999px;
+  }
+
+  tr {
+    border-bottom: 1px solid var(--line);
+    padding: 12px 14px;
+  }
+
+  tr:last-child {
+    border-bottom: 0;
+  }
+
+  td {
+    border-bottom: 0;
+    padding: 0;
+  }
+
+  td:first-child {
+    margin-bottom: 4px;
+    font-weight: 600;
   }
 }
 
@@ -897,7 +921,6 @@ ol.plain li + li {
   }
 
   pre {
-    white-space: pre-wrap;
     border: 1px solid #999;
     background: #fff;
     color: #000;
